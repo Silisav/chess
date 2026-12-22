@@ -5,39 +5,24 @@
  *   npm run ladder -- 100          more games, for a surer answer
  *   npm run ladder -- 40 elo       the top levels against Stockfish at a known rating
  */
-import { spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
-import { createInterface } from 'node:readline';
 import { Chess } from 'chess.js';
 import { chooseMove, LEVELS } from '../src/engine/levels.ts';
 import { Engine, type EnginePort } from '../src/engine/uci.ts';
+import { startStockfish } from './stockfish.ts';
 
 const [games = '40', mode] = process.argv.slice(2);
 const GAMES = Number(games);
 /** Weak players can shuffle for ever, so very long games count as draws. */
 const LONGEST_GAME = 400;
 
-function startProcess() {
-  const child = spawn(process.execPath, ['public/engine/stockfish-19-lite-single.js'], {
-    stdio: ['pipe', 'pipe', 'inherit'],
-  });
-  child.on('exit', (code) => {
-    if (code) throw new Error(`The engine stopped with code ${code}`);
-  });
-  const lines = createInterface({ input: child.stdout });
-  const port: EnginePort = {
-    send: (command) => child.stdin.write(`${command}\n`),
-    onLine: (listener) => lines.on('line', listener),
-  };
-  return { port, stop: () => child.kill() };
-}
-
 type Player = (moves: readonly string[]) => Promise<string | undefined>;
 
 const levelPlayer = (engine: Engine, level: number): Player => {
   const strength = LEVELS[level - 1];
   if (!strength) throw new Error(`No level ${level}`);
-  return async (moves) => chooseMove(await engine.candidates({ moves }, strength.depth), strength);
+  return async (moves) =>
+    chooseMove(await engine.candidates({ moves }, { depth: strength.depth }), strength);
 };
 
 /** Stockfish limited to a rating. It needs its own process, as it cannot score every move. */
@@ -97,12 +82,12 @@ const waiting = Array.from({ length: GAMES }, (_, game) =>
 ).flat();
 
 async function work() {
-  const main = startProcess();
+  const main = startStockfish();
   const engine = new Engine(main.port);
   for (let next = waiting.pop(); next; next = waiting.pop()) {
     const { match, asWhite } = next;
     const player = levelPlayer(engine, match.level);
-    const rated = 'elo' in match.against ? startProcess() : undefined;
+    const rated = 'elo' in match.against ? startStockfish() : undefined;
     const other =
       rated && 'elo' in match.against
         ? ratedPlayer(rated.port, match.against.elo)

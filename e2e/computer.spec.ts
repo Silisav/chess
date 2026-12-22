@@ -6,6 +6,7 @@ import {
   moveCount,
   openApp,
   playMoves,
+  saveComputerGame,
   square,
   startComputerGame,
   tapMove,
@@ -13,30 +14,6 @@ import {
 } from './helpers';
 
 const turn = (page: Page, color: 'white' | 'black') => page.getByTestId(`player-${color}`);
-
-/** Swaps the moves of the only saved game, to reach a position without playing up to it. */
-async function rewriteGame(page: Page, pgn: string, moveCount: number) {
-  await page.evaluate(
-    ([text, count]) =>
-      new Promise<void>((resolve, reject) => {
-        const open = indexedDB.open('chess');
-        open.onsuccess = () => {
-          const database = open.result;
-          const store = database.transaction('games', 'readwrite').objectStore('games');
-          store.getAll().onsuccess = ({ target }) => {
-            const [game] = (target as IDBRequest).result;
-            store.put({ ...game, pgn: text, moveCount: count });
-          };
-          store.transaction.oncomplete = () => {
-            database.close();
-            resolve();
-          };
-          store.transaction.onerror = reject;
-        };
-      }),
-    [pgn, moveCount] as const,
-  );
-}
 
 test('answers each move, and takes back its reply together with yours', async ({ page }) => {
   await openApp(page);
@@ -66,7 +43,7 @@ test('answers each move, and takes back its reply together with yours', async ({
 });
 
 test('moves first when you play Black, seen from your side', async ({ page }) => {
-  await openApp(page);
+  await openApp(page, { unlocking: 'off' });
   await addPlayer(page, 'Anna');
   await startComputerGame(page, 'Bruno, level 6', 'Black');
   await expect(page.getByTestId('board')).toHaveAttribute('data-orientation', 'black');
@@ -78,7 +55,7 @@ test('moves first when you play Black, seen from your side', async ({ page }) =>
 });
 
 test('continues after a restart, even in the middle of thinking', async ({ page }) => {
-  await openApp(page);
+  await openApp(page, { unlocking: 'off' });
   await addPlayer(page, 'Anna');
   await startComputerGame(page, 'Luna, level 7');
   await playMoves(page, 'e2e4', tapMove);
@@ -91,12 +68,7 @@ test('continues after a restart, even in the middle of thinking', async ({ page 
 test('counts a win and shows it beside the opponent', async ({ page }) => {
   await openApp(page);
   await addPlayer(page, 'Anna');
-  await startComputerGame(page, 'Mina, level 2', 'Black');
-  await expect.poll(() => moveCount(page)).toBe(1);
-  await button(page, 'Home').click();
-  await rewriteGame(page, '1. f3 e5 2. g4 *', 3);
-  await whenSaved(page);
-  await page.reload();
+  await saveComputerGame(page, '1. f3 e5 2. g4', { level: 2, color: 'black' });
   await button(page, 'Continue Mina – Anna').click();
   await playMoves(page, 'd8h4', tapMove);
   const result = page.getByRole('dialog', { name: 'Anna wins!' });
@@ -111,7 +83,7 @@ test('counts a win and shows it beside the opponent', async ({ page }) => {
 });
 
 test('stays quick while the strongest opponent thinks', async ({ page }) => {
-  await openApp(page);
+  await openApp(page, { unlocking: 'off' });
   await addPlayer(page, 'Anna');
   await startComputerGame(page, 'Drago, level 8');
   await playMoves(page, 'e2e4', tapMove);

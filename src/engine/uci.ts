@@ -11,6 +11,12 @@ export interface EnginePosition {
   moves?: readonly string[];
 }
 
+export interface Search {
+  /** How many moves ahead to look. */
+  depth: number;
+  bestOnly?: boolean;
+}
+
 /** Anything that takes the engine's text commands and gives back its lines. */
 export interface EnginePort {
   send: (command: string) => void;
@@ -19,6 +25,9 @@ export interface EnginePort {
 
 /** A forced mate is worth more than any material, and a quick one more than a slow one. */
 const MATE = 100_000;
+
+/** More than any position has. The engine accepts no more than this. */
+const EVERY_MOVE = 256;
 
 /** A safety net for very slow devices. Normally the depth is reached long before. */
 const LONGEST_SEARCH_MS = 3000;
@@ -44,10 +53,7 @@ export class Engine {
   constructor(port: EnginePort) {
     this.#port = port;
     port.onLine((line) => this.#onLine?.(line));
-    this.#queue = this.#ask(['uci'], 'uciok').then(() =>
-      // Scoring every legal move is what lets weak opponents choose a believable bad one.
-      this.#ask(['setoption name MultiPV value 256', 'isready'], 'readyok'),
-    );
+    this.#queue = this.#ask(['uci'], 'uciok').then(() => this.#ask(['isready'], 'readyok'));
   }
 
   /** Resolves when the engine has loaded. */
@@ -56,12 +62,13 @@ export class Engine {
   }
 
   /**
-   * Scores every legal move in a position. Cancelling frees the engine for the next
-   * question and gives whatever it had found.
+   * Scores every legal move in a position, or with `bestOnly` just the best one, which is
+   * many times faster. Cancelling frees the engine for the next question and gives
+   * whatever it had found.
    */
   candidates(
     { fen, moves = [] }: EnginePosition,
-    depth: number,
+    { depth, bestOnly = false }: Search,
     signal?: AbortSignal,
   ): Promise<Candidate[]> {
     const answer = this.#queue.then(async () => {
@@ -72,12 +79,18 @@ export class Engine {
       const start = fen ? `fen ${fen}` : 'startpos';
       const position = moves.length > 0 ? `${start} moves ${moves.join(' ')}` : start;
       await this.#ask(
-        [`position ${position}`, `go depth ${depth} movetime ${LONGEST_SEARCH_MS}`],
+        [
+          `setoption name MultiPV value ${bestOnly ? 1 : EVERY_MOVE}`,
+          `position ${position}`,
+          `go depth ${depth} movetime ${LONGEST_SEARCH_MS}`,
+        ],
         'bestmove',
         (line) => {
           const candidate = parseCandidate(line);
+          if (!candidate) return;
           // Deeper opinions arrive later and replace the earlier ones.
-          if (candidate) found.set(candidate.move, candidate);
+          if (bestOnly) found.clear();
+          found.set(candidate.move, candidate);
         },
       );
       signal?.removeEventListener('abort', stop);

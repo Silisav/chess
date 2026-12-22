@@ -3,12 +3,16 @@ import type { PuzzleSet } from '../puzzles';
 
 /**
  * Where the player is: choosing who plays (nothing set), at home (a profile), in a game,
- * or at the puzzles.
+ * at the puzzles, or at their own progress.
  * It lives in the browser history, so the Back button works and a reload stays in place.
  */
 export interface Place {
   profileId?: string;
   gameId?: string;
+  /** Looking back at that game instead of playing it. */
+  review?: boolean;
+  /** The page with stars and results. */
+  progress?: boolean;
   /** The list of themes, or puzzles from one of them. */
   puzzles?: 'themes' | PuzzleSet;
 }

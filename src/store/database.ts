@@ -3,10 +3,10 @@ import type { GameResult } from '../game';
 import type { Locale } from '../i18n';
 import type { AvatarName } from '../profiles/avatars';
 import type { PuzzleTheme } from '../puzzles';
-import type { BoardView, Theme } from '../settings';
+import { AID_DEFAULTS, type Aid, type BoardView, type Switch, type Theme } from '../settings';
 
 /** What each player likes. It follows them, not the device. */
-export interface Preferences {
+export interface Preferences extends Record<Aid, Switch> {
   locale: Locale;
   theme: Theme;
   boardView: BoardView;
@@ -69,6 +69,14 @@ export class Database extends Dexie {
       games: 'id, *profileIds',
     });
     this.version(2).stores({ puzzleAttempts: 'id, profileId' });
+    this.version(3).upgrade((transaction) =>
+      transaction
+        .table<Profile>('profiles')
+        .toCollection()
+        .modify((profile) => {
+          Object.assign(profile, { ...AID_DEFAULTS, ...profile });
+        }),
+    );
   }
 }
 

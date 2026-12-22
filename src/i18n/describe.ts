@@ -7,10 +7,12 @@ export function describeSquare(
   square: Square,
   piece: Piece | undefined,
   canMoveHere: boolean,
+  attacked: boolean,
 ): string {
-  const contents = piece
+  let contents = piece
     ? t('board.piece', { square, piece: t(`role.${piece.role}`), color: t(`color.${piece.color}`) })
     : t('board.empty', { square });
+  if (attacked) contents = t('board.attacked', { square: contents });
   return canMoveHere ? t('board.canMoveHere', { square: contents }) : contents;
 }
 

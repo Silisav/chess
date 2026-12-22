@@ -96,7 +96,7 @@ describe('Engine', () => {
   it('keeps the deepest opinion of every move', async () => {
     const { engine, sent, reply } = setUp();
     await engine.ready();
-    const answer = engine.candidates({ moves: ['e2e4'] }, 2);
+    const answer = engine.candidates({ moves: ['e2e4'] }, { depth: 2 });
     await Promise.resolve();
     expect(sent).toContain('position startpos moves e2e4');
     reply('info depth 1 multipv 1 score cp 10 pv e7e5');
@@ -109,11 +109,23 @@ describe('Engine', () => {
     ]);
   });
 
+  it('gives only the last opinion when asked for the best move', async () => {
+    const { engine, sent, reply } = setUp();
+    await engine.ready();
+    const answer = engine.candidates({}, { depth: 2, bestOnly: true });
+    await Promise.resolve();
+    expect(sent).toContain('setoption name MultiPV value 1');
+    reply('info depth 1 multipv 1 score cp 90 pv e2e4');
+    reply('info depth 2 multipv 1 score cp 20 pv d2d4');
+    reply('bestmove d2d4');
+    expect(await answer).toEqual([{ move: 'd2d4', score: 20 }]);
+  });
+
   it('can start from any position', async () => {
     const { engine, sent, reply } = setUp();
     await engine.ready();
     const fen = '7k/8/8/8/8/8/8/R5K1 w - - 0 1';
-    const answer = engine.candidates({ fen }, 2);
+    const answer = engine.candidates({ fen }, { depth: 2 });
     await Promise.resolve();
     expect(sent).toContain(`position fen ${fen}`);
     reply('bestmove a1a8');
@@ -124,8 +136,8 @@ describe('Engine', () => {
     const { engine, sent, reply } = setUp();
     await engine.ready();
     const cancel = new AbortController();
-    const first = engine.candidates({}, 1, cancel.signal);
-    const second = engine.candidates({ moves: ['d2d4'] }, 1, cancel.signal);
+    const first = engine.candidates({}, { depth: 1 }, cancel.signal);
+    const second = engine.candidates({ moves: ['d2d4'] }, { depth: 1 }, cancel.signal);
     await Promise.resolve();
     cancel.abort();
     expect(sent.at(-1)).toBe('stop');

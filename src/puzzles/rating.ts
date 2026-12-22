@@ -29,8 +29,16 @@ function rate(rating: number, result: PuzzleResult, attempts: number): number {
 }
 
 /**
- * A player's puzzle rating, worked out from all their attempts, oldest first. Only the
- * attempts are stored, so those from two devices can be combined later.
+ * The rating at the start and after each attempt, oldest first. Only the attempts are
+ * stored, so those from two devices can be combined later.
  */
+export function ratingHistory(results: readonly PuzzleResult[]): number[] {
+  let rating = STARTING_RATING;
+  return [rating, ...results.map((result, index) => (rating = rate(rating, result, index)))].map(
+    Math.round,
+  );
+}
+
+/** A player's puzzle rating now, worked out from all their attempts, oldest first. */
 export const puzzleRating = (results: readonly PuzzleResult[]): number =>
-  Math.round(results.reduce(rate, STARTING_RATING));
+  ratingHistory(results).at(-1) ?? STARTING_RATING;

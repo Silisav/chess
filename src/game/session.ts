@@ -7,6 +7,7 @@ import {
   type MoveRecord,
   type Piece,
   PROMOTION_ROLES,
+  PROMOTION_SYMBOLS,
   type PromotionRole,
   type Role,
   type Square,
@@ -19,13 +20,6 @@ const ROLES: Record<PieceSymbol, Role> = {
   b: 'bishop',
   n: 'knight',
   p: 'pawn',
-};
-
-const PROMOTION_SYMBOLS: Record<PromotionRole, PieceSymbol> = {
-  queen: 'q',
-  rook: 'r',
-  bishop: 'b',
-  knight: 'n',
 };
 
 const toColor = (color: 'w' | 'b'): Color => (color === 'w' ? 'white' : 'black');
@@ -120,6 +114,14 @@ export class GameSession {
   static fromPgn(pgn: string): GameSession {
     const session = new GameSession();
     session.#chess.loadPgn(pgn);
+    session.#state = readState(session.#chess);
+    return session;
+  }
+
+  /** A game that starts with these moves, in the engine's notation. */
+  static fromUci(moves: readonly string[]): GameSession {
+    const session = new GameSession();
+    for (const move of moves) session.#chess.move(move);
     session.#state = readState(session.#chess);
     return session;
   }

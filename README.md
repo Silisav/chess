@@ -5,9 +5,10 @@ It is made for a young child who is learning, with a calm Classic look for every
 
 **Live:** <https://skaki.silisav.workers.dev>
 
-**Status:** phase 4. Play against eight computer opponents or two people on one device, and solve
-2,800 puzzles that adapt to each player, by touch, mouse or keyboard. The app installs and works
-offline, and keeps players, games and results on the device.
+**Status:** phase 5. Play against eight computer opponents or two people on one device, and solve
+2,800 puzzles that adapt to each player, by touch, mouse or keyboard. Hints, warnings and a review
+after each game help a learner, with stars and a progress page. The app installs and works offline,
+and keeps players, games and results on the device.
 
 ## Run it
 
@@ -56,8 +57,8 @@ against the one below. `npm run ladder -- 100` plays more games per pair and is 
 These are games between computers, so they do not say how strong a level feels to a person.
 
 To update the engine, copy the "lite single" files from the `stockfish` npm package into
-`public/engine/`, then update the names in `src/engine/index.ts` and `scripts/ladder.ts`, and the
-version and checksums in `public/engine/NOTICE.txt`. It is not an npm dependency, because the
+`public/engine/`, then update the names in `src/engine/index.ts` and `scripts/stockfish.ts`, and
+the version and checksums in `public/engine/NOTICE.txt`. It is not an npm dependency, because the
 package is over 200 MB.
 
 ## Puzzles
@@ -72,6 +73,26 @@ from 400 to 1600. The packs are in the repository, so this is only needed to cha
 - The next puzzle is slightly easier than the player's rating. None repeats until all the others in
   that theme have been tried.
 - After a wrong move, Stockfish shows a reply, and then the player can try again.
+
+## Coaching
+
+Each player can switch every aid on or off in the settings.
+
+| Aid                  | At first | What it does                                                             |
+| -------------------- | -------- | ------------------------------------------------------------------------ |
+| Hints                | On       | The first tap shows which piece to move, the second one where            |
+| Warning              | On       | Asks before a move that loses a piece or allows mate in one              |
+| Pieces under attack  | Off      | Marks the player's pieces that could be taken                            |
+| Review               | On       | Finds up to three big mistakes in a finished game, to solve like puzzles |
+| Opponents one by one | On       | Beating an opponent opens the next one                                   |
+
+- The first three only work against the computer. Two people at one board can help each other.
+- A warning needs two opinions. Counting pieces finds the threat to show, and then Stockfish has to
+  agree that the move is a mistake. So a good sacrifice is not questioned.
+- The review looks for the moves that cost the most chances of winning, only on the player's own
+  side. It takes a second or two and is not stored.
+- A win against the computer gives three stars and a puzzle one. Stars, days in a row, open opponents
+  and the progress page are all worked out from the stored games and attempts.
 
 ## Deployment
 
@@ -124,6 +145,8 @@ drawings made for this app. The piece sets are listed in
 | `src/engine/`    | Runs Stockfish and chooses a move for each level                                   |
 | `src/opponents/` | The eight opponents: names and drawings                                            |
 | `public/engine/` | The Stockfish files, unchanged                                                     |
+| `src/coach/`     | Reviews games and judges mistakes with the engine                                  |
+| `src/progress/`  | Stars, days in a row, open opponents and strong or weak themes                     |
 | `src/puzzles/`   | The puzzle packs, solving, ratings and choosing the next puzzle                    |
 | `src/i18n/`      | Languages, and moves and positions described in words                              |
 | `src/settings/`  | Choices remembered on the device                                                   |

@@ -3,6 +3,7 @@ import Dexie from 'dexie';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameSession } from '../game';
 import type { Puzzle } from '../puzzles';
+import { AID_DEFAULTS } from '../settings';
 import { Database } from './database';
 import { computerColor, countWins, createGame, getGame, listGames, saveGame } from './games';
 import { createProfile, deleteProfile, listProfiles, updateProfile } from './profiles';
@@ -23,7 +24,10 @@ afterEach(async () => {
 });
 
 const player = (name: string) =>
-  createProfile({ name, avatar: 'fox', locale: 'it', theme: 'playful', boardView: 'fixed' }, db);
+  createProfile(
+    { name, avatar: 'fox', locale: 'it', theme: 'playful', boardView: 'fixed', ...AID_DEFAULTS },
+    db,
+  );
 
 async function playedGame(startedBy: string, white: string | null, black: string | null) {
   const game = await createGame({ startedBy, whiteProfileId: white, blackProfileId: black }, db);
@@ -175,7 +179,8 @@ it('keeps players and games when the app is updated from before puzzles', async 
   old.close();
 
   const updated = new Database(name);
-  expect(await listProfiles(updated)).toMatchObject([{ name: 'Anna' }]);
+  // Help that did not exist yet starts with its usual choice.
+  expect(await listProfiles(updated)).toMatchObject([{ name: 'Anna', ...AID_DEFAULTS }]);
   expect(await listGames('anna', updated)).toMatchObject([{ id: 'game', moveCount: 3 }]);
   await saveAttempt(
     createAttempt('anna', { id: 'a', theme: 'pin', fen: '', moves: [], rating: 1 }),

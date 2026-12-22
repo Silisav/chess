@@ -42,10 +42,13 @@ describe('descriptions', () => {
 
   it('describes squares', () => {
     const rook = start.pieces.get('d8');
-    expect(describeSquare(translator('it'), 'd8', rook, true)).toBe(
+    expect(describeSquare(translator('it'), 'd8', rook, true, false)).toBe(
       'd8, torre, Nero, può andare qui',
     );
-    expect(describeSquare(translator('el'), 'e4', undefined, false)).toBe('e4, κενό');
+    expect(describeSquare(translator('el'), 'e4', undefined, false, false)).toBe('e4, κενό');
+    expect(describeSquare(translator('it'), 'd8', rook, false, true)).toBe(
+      'd8, torre, Nero, sotto attacco',
+    );
   });
 
   it('describes moves and the state of play', () => {

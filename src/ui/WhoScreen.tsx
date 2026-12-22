@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { localeSetting, useI18n } from '../i18n';
-import { boardViewSetting, themeSetting } from '../settings';
+import { useI18n } from '../i18n';
 import { createProfile, keepStorage, type Profile } from '../store';
 import { Avatar } from './Avatar';
 import { Icon } from './Icon';
@@ -8,6 +7,7 @@ import { LanguageChoice } from './LanguageChoice';
 import { Notices } from './Notices';
 import { goTo } from './navigation';
 import { ProfileDialog } from './ProfileDialog';
+import { currentPreferences } from './preferences';
 
 export function WhoScreen({ profiles }: { profiles: readonly Profile[] }) {
   const { t } = useI18n();
@@ -17,9 +17,7 @@ export function WhoScreen({ profiles }: { profiles: readonly Profile[] }) {
   async function add(details: Pick<Profile, 'name' | 'avatar'>) {
     const profile = await createProfile({
       ...details,
-      locale: localeSetting.get(),
-      theme: themeSetting.get(),
-      boardView: boardViewSetting.get(),
+      ...currentPreferences(),
     });
     void keepStorage();
     setAdding(false);

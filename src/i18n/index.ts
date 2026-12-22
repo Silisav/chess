@@ -16,6 +16,9 @@ export const LOCALES: readonly { code: Locale; name: string }[] = [
   { code: 'en', name: 'English' },
 ];
 
+/** How each language writes dates. */
+export const DATE_LOCALES = { el: 'el-GR', it: 'it-IT', en: 'en-GB' } as const;
+
 // Typed so that a key missing from any language fails the type check.
 export const messages: Record<Locale, Record<MessageKey, string>> = { el, it, en };
 

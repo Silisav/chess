@@ -46,6 +46,9 @@ export interface GameState {
 
 export const PROMOTION_ROLES: readonly PromotionRole[] = ['queen', 'rook', 'bishop', 'knight'];
 
+/** How chess notation writes them. */
+export const PROMOTION_SYMBOLS = { queen: 'q', rook: 'r', bishop: 'b', knight: 'n' } as const;
+
 export function opposite(color: Color): Color {
   return color === 'white' ? 'black' : 'white';
 }

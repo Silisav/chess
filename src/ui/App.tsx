@@ -1,33 +1,23 @@
 import { useEffect, useLayoutEffect } from 'react';
-import { localeSetting } from '../i18n';
-import { boardViewSetting, themeSetting } from '../settings';
-import { type Profile, updateProfile, useProfiles } from '../store';
+import { type Profile, useProfiles } from '../store';
 import { GameLoader } from './GameLoader';
 import { HomeScreen } from './HomeScreen';
 import { replaceWith, usePlace } from './navigation';
+import { ProgressScreen } from './ProgressScreen';
 import { PuzzleLoader } from './PuzzleLoader';
 import { PuzzleThemesScreen } from './PuzzleThemesScreen';
+import { followPreferences, unfollowPreferences } from './preferences';
 import { WhoScreen } from './WhoScreen';
 
-/** Uses the player's own language, look and board while they are playing. */
+/** Uses the player's own language, look, board and help while they are playing. */
 function useFollowProfile(profile: Profile | undefined) {
   useLayoutEffect(() => {
-    if (!profile) return;
-    const { id } = profile;
-    localeSetting.follow(profile.locale, (locale) => void updateProfile(id, { locale }));
-    themeSetting.follow(profile.theme, (theme) => void updateProfile(id, { theme }));
-    boardViewSetting.follow(
-      profile.boardView,
-      (boardView) => void updateProfile(id, { boardView }),
-    );
+    if (profile) followPreferences(profile);
   }, [profile]);
 
   const nobody = !profile;
   useLayoutEffect(() => {
-    if (!nobody) return;
-    localeSetting.unfollow();
-    themeSetting.unfollow();
-    boardViewSetting.unfollow();
+    if (nobody) unfollowPreferences();
   }, [nobody]);
 }
 
@@ -46,8 +36,17 @@ export function App() {
 
   if (!profiles || !place) return null;
   if (!profile) return <WhoScreen profiles={profiles} />;
+  if (place.progress) return <ProgressScreen profile={profile} />;
   if (place.puzzles === 'themes') return <PuzzleThemesScreen profile={profile} />;
   if (place.puzzles) return <PuzzleLoader set={place.puzzles} profile={profile} />;
   if (!place.gameId) return <HomeScreen profile={profile} profiles={profiles} />;
-  return <GameLoader key={place.gameId} id={place.gameId} profile={profile} profiles={profiles} />;
+  return (
+    <GameLoader
+      key={place.gameId}
+      id={place.gameId}
+      review={place.review ?? false}
+      profile={profile}
+      profiles={profiles}
+    />
+  );
 }

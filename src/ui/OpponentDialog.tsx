@@ -2,9 +2,12 @@ import { useState } from 'react';
 import { type Color, opposite } from '../game';
 import { useI18n } from '../i18n';
 import { OPPONENT_LEVELS, type OpponentLevel, opponentName } from '../opponents';
+import { strongestOpen } from '../progress';
+import { useAid } from '../settings';
 import { computerColor, countWins, createGame, type SavedGame } from '../store';
 import { Choice } from './Choice';
 import { Dialog } from './Dialog';
+import { Icon } from './Icon';
 import { OpponentPicture } from './OpponentPicture';
 
 interface OpponentDialogProps {
@@ -22,6 +25,8 @@ export function OpponentDialog({ profileId, games, onStart, onClose }: OpponentD
   const [level, setLevel] = useState((last?.opponentLevel ?? 1) as OpponentLevel);
   const [color, setColor] = useState<Color>((last && computerColor(last)) ?? 'white');
   const wins = countWins(games);
+  const unlocking = useAid('unlocking');
+  const open = unlocking ? strongestOpen(games) : OPPONENT_LEVELS.length;
 
   async function start() {
     const players = { [color]: profileId, [opposite(color)]: null } as Record<Color, string | null>;
@@ -41,6 +46,20 @@ export function OpponentDialog({ profileId, games, onStart, onClose }: OpponentD
           const name = opponentName(t, option);
           const count = wins.get(option) ?? 0;
           const label = t('opponent.label', { name, level: String(option) });
+          if (option > open) {
+            return (
+              <button
+                key={option}
+                type="button"
+                disabled
+                aria-label={t('opponent.locked', { opponent: label })}
+              >
+                <OpponentPicture level={option} />
+                <span>{name}</span>
+                <Icon name="lock" />
+              </button>
+            );
+          }
           return (
             <button
               key={option}
@@ -58,7 +77,12 @@ export function OpponentDialog({ profileId, games, onStart, onClose }: OpponentD
           );
         })}
       </fieldset>
-      <p className="opponent-level">{t('opponent.level', { level: String(level) })}</p>
+      <p className="opponent-level">
+        {t('opponent.level', { level: String(level) })}
+        {open < OPPONENT_LEVELS.length && (
+          <span className="opponent-hint">{t('opponent.unlockHint')}</span>
+        )}
+      </p>
       <Choice
         label={t('opponent.yourColor')}
         options={(['white', 'black'] as const).map((value) => ({

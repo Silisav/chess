@@ -25,6 +25,15 @@ const ARROWS: Record<string, readonly [column: number, row: number]> = {
   ArrowDown: [0, 1],
 };
 
+const brush = (key: string, color: string) => ({ key, color, opacity: 0.85, lineWidth: 12 });
+/** The library's names, with colours that stand out on both boards. */
+const BRUSHES = {
+  green: brush('g', '#17683a'),
+  red: brush('r', '#c4161c'),
+  blue: brush('b', '#1d3fbb'),
+  yellow: brush('y', '#8a4b00'),
+};
+
 function boardConfig(state: GameState, orientation: Color, locked: boolean): Config {
   const last = state.moves.at(-1);
   return {
@@ -41,6 +50,15 @@ function boardConfig(state: GameState, orientation: Color, locked: boolean): Con
   };
 }
 
+/** `danger` is what the opponent could do, `hint` a good move, and `played` a past mistake. */
+export interface BoardArrow {
+  from: Square;
+  to: Square;
+  kind: 'danger' | 'hint' | 'played';
+}
+
+const ARROW_BRUSHES = { danger: 'red', hint: 'blue', played: 'yellow' } as const;
+
 interface BoardProps {
   state: GameState;
   orientation: Color;
@@ -50,6 +68,11 @@ interface BoardProps {
   locked: boolean;
   /** Change this to put the pieces back when a move was started but not played. */
   revision: number;
+  /** The piece to move, as a hint. */
+  marked?: Square | undefined;
+  /** Pieces that the opponent attacks. */
+  attacked?: readonly Square[] | undefined;
+  arrow?: BoardArrow | undefined;
   onMove: (from: Square, to: Square) => void;
 }
 
@@ -58,7 +81,8 @@ interface BoardProps {
  * screen-reader support, so a layer of 64 invisible buttons lies on top. The buttons let
  * taps and clicks through and drive the same selection, so both ways of playing agree.
  */
-export function Board({ state, orientation, facing, locked, revision, onMove }: BoardProps) {
+export function Board(props: BoardProps) {
+  const { state, orientation, facing, locked, revision, marked, attacked, arrow, onMove } = props;
   const { t } = useI18n();
   const boardRef = useRef<HTMLDivElement>(null);
   const buttonsRef = useRef<HTMLFieldSetElement>(null);
@@ -87,7 +111,7 @@ export function Board({ state, orientation, facing, locked, revision, onMove }: 
         events: { after: (from, to) => onMoveRef.current(from as Square, to as Square) },
       },
       premovable: { enabled: false },
-      drawable: { enabled: false },
+      drawable: { enabled: false, visible: true, brushes: BRUSHES },
       // This fires before the library updates its selection, so read it just after.
       events: { select: () => queueMicrotask(readSelection) },
     });
@@ -104,6 +128,21 @@ export function Board({ state, orientation, facing, locked, revision, onMove }: 
     apiRef.current?.set(boardConfig(state, orientation, locked));
     readSelection();
   }, [state, orientation, locked, revision, readSelection]);
+
+  // Compared as text, because these are new objects every time.
+  const marks = JSON.stringify([
+    ...(attacked ?? []).map((square) => [square, 'attacked']),
+    ...(marked ? [[marked, 'hint']] : []),
+  ]);
+  const shapes = JSON.stringify(
+    arrow ? [{ orig: arrow.from, dest: arrow.to, brush: ARROW_BRUSHES[arrow.kind] }] : [],
+  );
+  useLayoutEffect(() => {
+    apiRef.current?.set({
+      highlight: { custom: new Map(JSON.parse(marks)) },
+      drawable: { autoShapes: JSON.parse(shapes) },
+    });
+  }, [marks, shapes]);
 
   // Turning the board reorders the buttons, which can drop keyboard focus.
   const focusedRef = useRef(false);
@@ -178,6 +217,7 @@ export function Board({ state, orientation, facing, locked, revision, onMove }: 
               square,
               state.pieces.get(square),
               destinations?.includes(square) ?? false,
+              attacked?.includes(square) ?? false,
             )}
             onFocus={() => setFocusSquare(square)}
             onClick={() => activate(square)}

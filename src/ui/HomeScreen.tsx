@@ -1,6 +1,14 @@
 import { useState } from 'react';
-import { useI18n } from '../i18n';
-import { deleteProfile, type Profile, type SavedGame, updateProfile, useGames } from '../store';
+import { DATE_LOCALES, useI18n } from '../i18n';
+import { countStars, countStreak } from '../progress';
+import {
+  deleteProfile,
+  type Profile,
+  type SavedGame,
+  updateProfile,
+  useAttempts,
+  useGames,
+} from '../store';
 import { Avatar } from './Avatar';
 import { Dialog } from './Dialog';
 import { Icon } from './Icon';
@@ -15,8 +23,6 @@ import { SettingsDialog } from './SettingsDialog';
 /** Older games are still stored, but a longer list would only be in the way. */
 const GAMES_SHOWN = 20;
 
-const DATE_LOCALES = { el: 'el-GR', it: 'it-IT', en: 'en-GB' } as const;
-
 function useResultText() {
   const { t } = useI18n();
   return ({ result }: SavedGame) => {
@@ -30,6 +36,8 @@ function useResultText() {
 export function HomeScreen({ profile, profiles }: { profile: Profile; profiles: Profile[] }) {
   const { locale, t } = useI18n();
   const games = useGames(profile.id) ?? [];
+  const attempts = useAttempts(profile.id) ?? [];
+  const streak = countStreak(games, attempts);
   const [open, setOpen] = useState<'computer' | 'together' | 'edit' | 'delete' | 'settings'>();
   const close = () => setOpen(undefined);
   const resultText = useResultText();
@@ -49,6 +57,23 @@ export function HomeScreen({ profile, profiles }: { profile: Profile; profiles: 
         <Avatar name={profile.avatar} />
         <span className="player-name">{profile.name}</span>
       </h1>
+      <button
+        type="button"
+        className="home-progress"
+        onClick={() => goTo({ profileId: profile.id, progress: true })}
+      >
+        <span aria-hidden="true">★</span>
+        <span className="visually-hidden">{t('progress.stars')}:</span>
+        <strong>{countStars(games, attempts)}</strong>
+        {streak > 0 && (
+          <>
+            <Icon name="streak" />
+            <span className="visually-hidden">{t('progress.streak')}:</span>
+            <strong>{streak}</strong>
+          </>
+        )}
+        <span>{t('progress.title')}</span>
+      </button>
       <Notices />
       {unfinished && (
         <button

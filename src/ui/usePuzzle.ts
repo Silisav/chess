@@ -1,26 +1,16 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { findBestMove, startEngine } from '../engine';
 import type { PromotionRole, Square } from '../game';
 import { type Puzzle, PuzzleSolver } from '../puzzles';
 import { createAttempt, saveAttempt } from '../store';
-
-/** Leaves time to look at the position before the opponent moves. */
-const BEFORE_MOVE_MS = 900;
-
-/**
- * `watch`: the opponent is about to move. `play`: the player's turn. `wrong`: their move
- * and the reply to it are on the board. `solved` or `shown`: the puzzle is over.
- */
-export type PuzzlePhase = 'watch' | 'play' | 'wrong' | 'solved' | 'shown';
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+import type { ExercisePhase } from './ExerciseScreen';
+import { BEFORE_MOVE_MS, useOpponentReply, wait } from './useOpponentReply';
 
 /** Leads a player through one puzzle and keeps the result. */
 export function usePuzzle(puzzle: Puzzle, profileId: string) {
   const [solver] = useState(() => new PuzzleSolver(puzzle));
   const { session, color } = solver;
   const state = useSyncExternalStore(session.subscribe, session.getState);
-  const [phase, setPhase] = useState<PuzzlePhase>('watch');
+  const [phase, setPhase] = useState<ExercisePhase>('watch');
   const [attempt, setAttempt] = useState(() => createAttempt(profileId, puzzle));
   const [saveFailed, setSaveFailed] = useState(false);
 
@@ -33,32 +23,22 @@ export function usePuzzle(puzzle: Puzzle, profileId: string) {
     );
   }
 
-  // Load it now, so that the reply to a wrong move does not have to wait.
-  useEffect(() => void startEngine(), []);
+  const theirTurn = state.turn !== color;
+  useOpponentReply(session, state, phase === 'wrong' && theirTurn);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: every new position is a new step
   useEffect(() => {
-    const theirTurn = state.turn !== color;
-    const cancel = new AbortController();
-    const { signal } = cancel;
-    const pause = wait(BEFORE_MOVE_MS);
-
-    if ((phase === 'watch' && theirTurn) || (phase === 'shown' && !solver.finished)) {
-      void pause.then(() => {
-        if (signal.aborted) return;
-        solver.advance();
-        if (phase === 'watch') setPhase('play');
-      });
-    } else if (phase === 'wrong' && theirTurn && state.status.kind === 'playing') {
-      findBestMove(state.fen, signal)
-        .then(async (move) => {
-          await pause;
-          if (move && !signal.aborted) session.moveUci(move);
-        })
-        // Without a reply, the player still sees that the move was wrong and can try again.
-        .catch(() => {});
-    }
-    return () => cancel.abort();
-  }, [solver, session, color, state, phase]);
+    if (phase === 'watch' ? !theirTurn : phase !== 'shown' || solver.finished) return;
+    let current = true;
+    void wait(BEFORE_MOVE_MS).then(() => {
+      if (!current) return;
+      solver.advance();
+      if (phase === 'watch') setPhase('play');
+    });
+    return () => {
+      current = false;
+    };
+  }, [solver, theirTurn, state, phase]);
 
   return {
     color,

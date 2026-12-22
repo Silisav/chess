@@ -1,6 +1,6 @@
-import { createSetting } from './setting';
+import { createSetting, type Setting, useSetting } from './setting';
 
-export { useSetting } from './setting';
+export { type Setting, useSetting } from './setting';
 
 export const THEMES = ['playful', 'classic'] as const;
 export type Theme = (typeof THEMES)[number];
@@ -13,6 +13,31 @@ export const themeSetting = createSetting<Theme>('theme', THEMES, () => 'playful
 export const BOARD_VIEWS = ['fixed', 'turning', 'facing'] as const;
 export type BoardView = (typeof BOARD_VIEWS)[number];
 export const boardViewSetting = createSetting<BoardView>('boardView', BOARD_VIEWS, () => 'fixed');
+
+/**
+ * Help that each player can switch off: a hint on request, a warning before a mistake,
+ * marks on attacked pieces, a review after the game, and opponents that open one by one.
+ */
+export const AIDS = ['hints', 'warnings', 'attacks', 'review', 'unlocking'] as const;
+export type Aid = (typeof AIDS)[number];
+export type Switch = 'on' | 'off';
+/** Marks on the board all the time would distract, so those have to be asked for. */
+export const AID_DEFAULTS: Record<Aid, Switch> = {
+  hints: 'on',
+  warnings: 'on',
+  attacks: 'off',
+  review: 'on',
+  unlocking: 'on',
+};
+const aidSetting = (aid: Aid) => createSetting<Switch>(aid, ['on', 'off'], () => AID_DEFAULTS[aid]);
+export const aidSettings: Record<Aid, Setting<Switch>> = {
+  hints: aidSetting('hints'),
+  warnings: aidSetting('warnings'),
+  attacks: aidSetting('attacks'),
+  review: aidSetting('review'),
+  unlocking: aidSetting('unlocking'),
+};
+export const useAid = (aid: Aid) => useSetting(aidSettings[aid]) === 'on';
 
 /** Call once before the first render. */
 export function initTheme() {

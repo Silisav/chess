@@ -144,3 +144,30 @@ cg-board square.check {
   outline-offset: -4px;
   box-shadow: inset 0 0 0 6px #fff;
 }
+
+/* Four red corners, as if the piece were in someone's sights. */
+cg-board square.attacked::after {
+  --corner: linear-gradient(#c4161c 0 0);
+
+  content: "";
+  position: absolute;
+  inset: 4%;
+  background:
+    var(--corner) 0 0 / 26% 9%,
+    var(--corner) 0 0 / 9% 26%,
+    var(--corner) 100% 0 / 26% 9%,
+    var(--corner) 100% 0 / 9% 26%,
+    var(--corner) 0 100% / 26% 9%,
+    var(--corner) 0 100% / 9% 26%,
+    var(--corner) 100% 100% / 26% 9%,
+    var(--corner) 100% 100% / 9% 26%;
+  background-repeat: no-repeat;
+}
+
+/* A thick ring round the piece to move. */
+cg-board square.hint {
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 5px #1d3fbb,
+    inset 0 0 0 8px #ffffff;
+}

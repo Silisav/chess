@@ -15,7 +15,7 @@ export {
   type PuzzleSet,
   type PuzzleTheme,
 } from './puzzle';
-export { puzzleRating } from './rating';
+export { puzzleRating, ratingHistory } from './rating';
 export { PuzzleSolver } from './solver';
 
 /** Each pack is a file of its own, stored for offline use but only read when it is needed. */

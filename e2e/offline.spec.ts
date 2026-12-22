@@ -12,6 +12,7 @@ import {
   moveCount,
   openApp,
   playMoves,
+  saveComputerGame,
   solvePuzzle,
   square,
   startComputerGame,
@@ -155,7 +156,7 @@ test('opens, plays and saves after a restart with no connection', async ({
 });
 
 test('plays the computer after losing the connection on the very first visit', async ({ page }) => {
-  await openApp(page, {}, site.url);
+  await openApp(page, { unlocking: 'off' }, site.url);
   await addPlayer(page, 'Anna');
   await expectReadyOffline(page);
   await site.switchOff();
@@ -188,6 +189,26 @@ test('solves puzzles after losing the connection on the very first visit', async
   await solvePuzzle(page, tapMove);
   await button(page, 'Next puzzle').click();
   await expectPhase(page, 'play');
+});
+
+test('coaches after losing the connection on the very first visit', async ({ page }) => {
+  await openApp(page, {}, site.url);
+  await addPlayer(page, 'Anna');
+  await expectReadyOffline(page);
+  await site.switchOff();
+  await saveComputerGame(page, '1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Nc3 b6');
+  await button(page, 'Continue Anna – Pio').click();
+  await button(page, 'Hint').click();
+  await expect(page.getByTestId('announcement')).toHaveText('Move: queen, h5');
+  await tapMove(page, 'h5', 'f7');
+  await button(page, 'Review the game').click();
+  await button(page, 'Move 4').click();
+  await tapMove(page, 'h5', 'f7');
+  await expectPhase(page, 'solved');
+  await page.goBack();
+  await button(page, 'Home').click();
+  await page.getByRole('button', { name: 'Progress' }).click();
+  await expect(page.getByRole('heading', { name: 'Progress' })).toBeVisible();
 });
 
 test('offers an update between games, never during one', async ({ page }) => {

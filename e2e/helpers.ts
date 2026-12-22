@@ -65,6 +65,59 @@ export const whenSaved = (page: Page) =>
       }),
   );
 
+/**
+ * Adds a game of the only player against the computer to the device, to reach a position
+ * without playing up to it. It shows after a reload.
+ */
+export async function saveComputerGame(
+  page: Page,
+  pgn: string,
+  { level = 1, color = 'white' }: { level?: number; color?: 'white' | 'black' } = {},
+) {
+  const chess = new Chess();
+  chess.loadPgn(pgn);
+  const loser = chess.turn();
+  const result = chess.isCheckmate() ? (loser === 'w' ? '0-1' : '1-0') : '*';
+  const game = {
+    id: crypto.randomUUID(),
+    mode: 'computer',
+    opponentLevel: level,
+    pgn: chess.pgn(),
+    moveCount: chess.history().length,
+    result,
+  };
+  await page.evaluate(
+    ([saved, white]) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('chess');
+        open.onsuccess = () => {
+          const database = open.result;
+          const all = database.transaction(['games', 'profiles'], 'readwrite');
+          all.objectStore('profiles').getAll().onsuccess = ({ target }) => {
+            const [{ id }] = (target as IDBRequest).result;
+            const now = Date.now();
+            all.objectStore('games').put({
+              ...saved,
+              whiteProfileId: white ? id : null,
+              blackProfileId: white ? null : id,
+              profileIds: [id],
+              startedAt: now,
+              updatedAt: now,
+              finishedAt: saved.result === '*' ? null : now,
+            });
+          };
+          all.oncomplete = () => {
+            database.close();
+            resolve();
+          };
+          all.onerror = reject;
+        };
+      }),
+    [game, color === 'white'] as const,
+  );
+  await page.reload();
+}
+
 /** The number of moves both sides have made. */
 export const moveCount = (page: Page) =>
   page.getByRole('region', { name: 'Moves' }).locator('.move').count();

@@ -1,20 +1,22 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Board, PieceIcon } from '../board';
+import { Board } from '../board';
 import { type Color, type GameSession, type GameState, opposite } from '../game';
 import { useI18n } from '../i18n';
 import { describeMove, describeStatus } from '../i18n/describe';
-import { boardViewSetting, useSetting } from '../settings';
+import { boardViewSetting, useAid, useSetting } from '../settings';
 import { computerColor, type Profile, type SavedGame, saveGame, useGames } from '../store';
-import { Dialog } from './Dialog';
 import { Icon } from './Icon';
+import { Message } from './Message';
 import { MoveList } from './MoveList';
 import { NewGameDialog } from './NewGameDialog';
 import { OpponentDialog } from './OpponentDialog';
 import { PlayerBar } from './PlayerBar';
 import { PromotionDialog } from './PromotionDialog';
 import { findPlayers } from './players';
+import { ResultDialog } from './ResultDialog';
 import { SettingsDialog } from './SettingsDialog';
 import { useBoardMoves } from './useBoardMoves';
+import { useCoach } from './useCoach';
 import { useComputerPlayer } from './useComputerPlayer';
 
 /** Leaves time to see the move before the board turns or the result covers it. */
@@ -55,11 +57,12 @@ interface GameScreenProps {
   profiles: readonly Profile[];
   onHome: () => void;
   onNewGame: (gameId: string) => void;
+  onReview: () => void;
 }
 
 /** A game between two people on one device, or against the computer. */
 export function GameScreen(props: GameScreenProps) {
-  const { game, session, profile, profiles, onHome, onNewGame } = props;
+  const { game, session, profile, profiles, onHome, onNewGame, onReview } = props;
   const { t } = useI18n();
   const state = useSyncExternalStore(session.subscribe, session.getState);
   const computer = computerColor(game);
@@ -71,7 +74,13 @@ export function GameScreen(props: GameScreenProps) {
   });
   const games = useGames(profile.id) ?? [];
   const [resultVisible, dismissResult] = useResult(state);
-  const moves = useBoardMoves(session, (...move) => session.move(...move));
+  const { status } = state;
+  const playing = status.kind === 'playing';
+  // Two people at one board help each other. A hint for one would be unfair to the other.
+  const coach = useCoach(session, state, computer !== null && playing && state.turn !== computer);
+  const hintsOn = useAid('hints') && computer !== null && playing;
+  const reviewOn = useAid('review') && !playing;
+  const moves = useBoardMoves(session, coach.play);
   const [open, setOpen] = useState<'newGame' | 'settings'>();
   const close = () => setOpen(undefined);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -96,7 +105,15 @@ export function GameScreen(props: GameScreenProps) {
   }
 
   const last = state.moves.at(-1);
-  const { status } = state;
+  const warningText = coach.warning && t(`warning.${coach.warning.danger.kind}`);
+  const { hint } = coach;
+  const hinted = hint && state.pieces.get(hint.from);
+  const spoken =
+    warningText ??
+    (hint && hinted
+      ? t('hint.piece', { piece: t(`role.${hinted.role}`), square: hint.from }) +
+        (hint.showTo ? ` – ${hint.to}` : '')
+      : last && `${describeMove(t, last)}. ${describeStatus(t, state)}`);
 
   return (
     <main className="game">
@@ -108,35 +125,73 @@ export function GameScreen(props: GameScreenProps) {
         upsideDown={facing}
       />
       <Board
-        state={state}
+        state={coach.shown}
         orientation={orientation}
         facing={facing}
-        locked={state.turn === computer}
+        locked={state.turn === computer || coach.considering}
         revision={moves.revision}
+        marked={coach.marked}
+        attacked={coach.attacked}
+        arrow={coach.arrow}
         onMove={moves.onMove}
       />
-      <PlayerBar color={orientation} player={players[orientation]} state={state} />
-      <MoveList moves={state.moves} />
+      {coach.warning ? (
+        <Message color={orientation} tone="wrong">
+          {warningText}
+        </Message>
+      ) : (
+        <PlayerBar color={orientation} player={players[orientation]} state={state} />
+      )}
+      {coach.warning ? (
+        <div className="next-step next-step-pair">
+          <button type="button" className="button-primary" onClick={coach.takeBack}>
+            {t('warning.takeBack')}
+          </button>
+          <button type="button" onClick={coach.warning.play}>
+            {t('warning.play')}
+          </button>
+        </div>
+      ) : (
+        <MoveList moves={state.moves} />
+      )}
       <div className="actions">
         <button type="button" disabled={!canUndo} onClick={undo}>
           <Icon name="undo" />
           {t('action.undo')}
         </button>
-        <button type="button" onClick={() => setOpen('newGame')}>
-          <Icon name="newGame" />
-          {t('action.newGame')}
-        </button>
+        {hintsOn ? (
+          <button
+            type="button"
+            disabled={state.turn === computer || coach.considering || coach.thinking}
+            onClick={coach.askHint}
+          >
+            <Icon name="hint" />
+            {t('action.hint')}
+          </button>
+        ) : (
+          <button type="button" onClick={() => setOpen('newGame')}>
+            <Icon name="newGame" />
+            {t('action.newGame')}
+          </button>
+        )}
         <button type="button" onClick={onHome}>
           <Icon name="home" />
           {t('action.home')}
         </button>
-        <button type="button" onClick={() => setOpen('settings')}>
-          <Icon name="settings" />
-          {t('action.settings')}
-        </button>
+        {reviewOn ? (
+          <button type="button" onClick={onReview}>
+            <Icon name="review" />
+            {t('action.review')}
+          </button>
+        ) : (
+          <button type="button" onClick={() => setOpen('settings')}>
+            <Icon name="settings" />
+            {t('action.settings')}
+          </button>
+        )}
       </div>
       <p className="visually-hidden" aria-live="polite" data-testid="announcement">
-        {last && `${describeMove(t, last)}. ${describeStatus(t, state)}`}
+        {spoken}
       </p>
 
       {saveFailed && (
@@ -175,37 +230,16 @@ export function GameScreen(props: GameScreenProps) {
         />
       )}
       {open === 'settings' && <SettingsDialog onClose={close} />}
-      {resultVisible && status.kind !== 'playing' && !open && (
-        <Dialog
-          title={
-            status.kind === 'draw'
-              ? t('result.draw')
-              : t('result.player', { name: players[status.winner].name })
-          }
+      {resultVisible && !open && (
+        <ResultDialog
+          state={state}
+          game={game}
+          otherGames={games.filter(({ id }) => id !== game.id)}
+          players={players}
+          onReview={reviewOn ? onReview : undefined}
+          onNewGame={() => setOpen('newGame')}
           onClose={dismissResult}
-          className="result"
-        >
-          <div className="result-pieces">
-            {(status.kind === 'draw' ? (['white', 'black'] as const) : [status.winner]).map(
-              (color) => (
-                <PieceIcon key={color} color={color} piece="king" />
-              ),
-            )}
-          </div>
-          <p>
-            {status.kind === 'draw'
-              ? t(`result.${status.reason}`)
-              : `${t('result.checkmate')}. ${t(`result.${status.winner}`)}`}
-          </p>
-          <div className="dialog-buttons">
-            <button type="button" className="button-primary" onClick={() => setOpen('newGame')}>
-              {t('action.newGame')}
-            </button>
-            <button type="button" onClick={dismissResult}>
-              {t('action.close')}
-            </button>
-          </div>
-        </Dialog>
+        />
       )}
     </main>
   );

@@ -6,10 +6,16 @@ import {
   openApp,
   openGame,
   playMoves,
+  saveComputerGame,
   startGame,
   tapMove,
   whenSaved,
 } from './helpers';
+
+/** White misses a mate, loses a pawn and then the queen, and is mated. */
+const LOST_GAME = `1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qg5 h6 5. Qg3 d6 6. Nf3 Nxe4 7. Qg6 fxg6
+  8. Bf7+ Kxf7 9. d3 Nf6 10. Ng5+ hxg5 11. Bxg5 Bg4 12. f3 Rxh2 13. Rxh2 Nd4 14. fxg4 Nxc2+
+  15. Kf1 Ng8 16. Bh6 Rc8 17. b4 Qh4 18. Bf4 Qe1#`;
 
 const languages = [
   { code: 'el', name: 'Ελληνικά', title: 'Σκάκι', undo: 'Πίσω' },
@@ -17,34 +23,52 @@ const languages = [
   { code: 'en', name: 'English', title: 'Chess', undo: 'Undo' },
 ];
 
-/** Everything is on screen, nothing overlaps, and the buttons are big enough to tap. */
-async function expectGoodFit(page: Page) {
-  const problems = await page.evaluate(() => {
+/**
+ * Everything is on screen, nothing overlaps, and the buttons can be tapped and read.
+ * `middle` is what stands between the board and the buttons at the bottom.
+ */
+async function expectGoodFit(page: Page, middle = '.moves') {
+  const problems = await page.evaluate((middlePart) => {
     const found: string[] = [];
     const root = document.documentElement;
     if (root.scrollWidth > root.clientWidth || root.scrollHeight > root.clientHeight) {
       found.push('the page scrolls');
     }
-    const parts = [...document.querySelectorAll('.player, .board, .moves, .actions')].map(
-      (element) => ({ name: element.className, box: element.getBoundingClientRect() }),
-    );
+    const parts = [
+      ...document.querySelectorAll(`.player, .board, main > ${middlePart}, .actions`),
+    ].map((element) => ({ name: element.className, box: element.getBoundingClientRect() }));
     if (parts.length !== 5) found.push(`expected 5 parts, found ${parts.length}`);
-    for (const { name, box } of parts) {
+    for (const [index, { name, box }] of parts.entries()) {
       if (box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight) {
         found.push(`${name} is off screen`);
       }
-      for (const other of parts) {
-        const o = other.box;
+      for (const { name: other, box: o } of parts.slice(index + 1)) {
         const apart =
           box.right <= o.left || o.right <= box.left || box.bottom <= o.top || o.bottom <= box.top;
-        if (other.name !== name && !apart) found.push(`${name} overlaps ${other.name}`);
+        if (!apart) found.push(`${name} overlaps ${other}`);
       }
     }
-    for (const button of document.querySelectorAll<HTMLElement>('.actions button')) {
-      const box = button.getBoundingClientRect();
-      if (box.width < 48 || box.height < 48) found.push(`${button.textContent} is too small`);
-      if (button.scrollWidth > button.clientWidth || button.scrollHeight > button.clientHeight) {
-        found.push(`${button.textContent} is cut off`);
+    for (const item of document.querySelectorAll<HTMLElement>(
+      '.actions button, .next-step button, .moments button, .message',
+    )) {
+      const text = item.textContent ?? '';
+      const box = item.getBoundingClientRect();
+      if (item.matches('button') && (box.width < 48 || box.height < 48)) {
+        found.push(`${text} is too small`);
+      }
+      if (item.scrollWidth > item.clientWidth || item.scrollHeight > item.clientHeight) {
+        found.push(`${text} is cut off`);
+      }
+    }
+    // A word that does not fit is broken in two, which looks wrong but is not cut off.
+    const texts = document.createTreeWalker(document.querySelector('.actions') ?? root, 4);
+    while (texts.nextNode()) {
+      const text = texts.currentNode as Text;
+      for (const word of text.data.matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(text, word.index);
+        range.setEnd(text, word.index + word[0].length);
+        if (range.getClientRects().length > 1) found.push(`${word[0]} is broken in two`);
       }
     }
     const board = document.querySelector('.board')?.getBoundingClientRect();
@@ -52,7 +76,7 @@ async function expectGoodFit(page: Page) {
       found.push('the board is not a square of whole-pixel squares');
     }
     return found;
-  });
+  }, middle);
   expect(problems).toEqual([]);
 }
 
@@ -70,6 +94,18 @@ async function expectPageFits(page: Page) {
     return found;
   });
   expect(problems).toEqual([]);
+}
+
+/** No single line of text is wider than the place it has. */
+async function expectNoCutText(page: Page, inside: string) {
+  const cut = await page.evaluate(
+    (selector) =>
+      [...document.querySelectorAll<HTMLElement>(`${selector} :is(button, dt, dd, li, h2, h3, p)`)]
+        .filter((item) => item.scrollWidth > item.clientWidth + 1)
+        .map((item) => item.textContent),
+    inside,
+  );
+  expect(cut).toEqual([]);
 }
 
 test('switches language in two taps, fits in each one, and remembers it', async ({ page }) => {
@@ -92,7 +128,7 @@ test('switches language in two taps, fits in each one, and remembers it', async 
 });
 
 test('fits the player and home screens in every language', async ({ page }) => {
-  await openApp(page);
+  await openApp(page, { unlocking: 'off' });
   for (const { name } of languages) {
     await button(page, name).tap();
     await expectPageFits(page);
@@ -129,41 +165,63 @@ test('fits the puzzle screens in every language and look', async ({ page }) => {
     for (const theme of [2, 4]) {
       await page.locator('.themes button').nth(theme).tap();
       await expectPhase(page, 'play');
-      const problems = await page.evaluate(() => {
-        const found: string[] = [];
-        const root = document.documentElement;
-        if (root.scrollWidth > root.clientWidth || root.scrollHeight > root.clientHeight) {
-          found.push('the page scrolls');
-        }
-        const parts = [...document.querySelectorAll('.player, .board, .puzzle-next, .actions')].map(
-          (element) => ({ name: element.className, box: element.getBoundingClientRect() }),
-        );
-        if (parts.length !== 5) found.push(`expected 5 parts, found ${parts.length}`);
-        for (const [index, { name, box }] of parts.entries()) {
-          if (box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight) {
-            found.push(`${name} is off screen`);
-          }
-          for (const { name: other, box: o } of parts.slice(index + 1)) {
-            const apart =
-              box.right <= o.left ||
-              o.right <= box.left ||
-              box.bottom <= o.top ||
-              o.bottom <= box.top;
-            if (!apart) found.push(`${name} overlaps ${other}`);
-          }
-        }
-        for (const item of document.querySelectorAll<HTMLElement>(
-          '.puzzle-next button, .puzzle-message',
-        )) {
-          if (item.scrollWidth > item.clientWidth) found.push(`${item.textContent} is cut off`);
-        }
-        return found;
-      });
-      expect(problems).toEqual([]);
+      await expectGoodFit(page, '.next-step');
       await page.goBack();
     }
   }
 });
+
+for (const theme of ['playful', 'classic']) {
+  test(`fits the coaching screens in every language, ${theme}`, async ({ page }) => {
+    await openApp(page, { theme });
+    await addPlayer(page, 'Anna');
+    await saveComputerGame(page, LOST_GAME);
+    await saveComputerGame(page, '1. e4 e5 2. Qh5 Nc6');
+    for (const { name } of languages) {
+      const lower = page.locator('.actions button');
+      const back = page.locator('.home-progress');
+      await expect(back).toBeVisible();
+      await lower.nth(2).tap();
+      await button(page, name).tap();
+      await expectNoCutText(page, 'dialog');
+      await page.keyboard.press('Escape');
+      await expectPageFits(page);
+
+      // Opponents that are still locked.
+      await page.locator('.page > .button-large').nth(1).tap();
+      await expectNoCutText(page, 'dialog');
+      await page.keyboard.press('Escape');
+
+      await back.tap();
+      await expect(page.locator('.totals')).toHaveCount(2);
+      await expectPageFits(page);
+      await expectNoCutText(page, '.page');
+      await page.goBack();
+
+      // A game that is going on, with a question about a move.
+      await page.locator('.page > .button-large').first().tap();
+      await expect(lower).toHaveCount(4);
+      await expectGoodFit(page);
+      await tapMove(page, 'h5', 'f7');
+      await expect(page.locator('.next-step button')).toHaveCount(2);
+      await expectGoodFit(page, '.next-step');
+      await page.goBack();
+
+      // A finished game and its review.
+      await page.locator('.saved-games button').first().tap();
+      await expect(lower).toHaveCount(4);
+      await expectGoodFit(page);
+      await lower.nth(3).tap();
+      await expect(page.locator('.moments button')).toHaveCount(3);
+      await expectGoodFit(page, '.review-panel');
+      await page.locator('.moments button').last().tap();
+      await expectPhase(page, 'play');
+      await expectGoodFit(page, '.next-step');
+      await page.goBack();
+      await page.goBack();
+    }
+  });
+}
 
 test.describe('first visit', () => {
   test('starts in Greek with the Playful look on an English device', async ({ page }) => {
