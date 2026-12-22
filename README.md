@@ -60,7 +60,8 @@ device. There are no accounts, email addresses or passwords. Without a family, n
   deleted.
 - **Access:** each family has a Durable Object with its own database, so no query can reach another
   family. Every device has its own random key, of which the server keeps only a fingerprint. Making a
-  new code signs out all other devices. Trying codes is limited to about ten a minute per address.
+  new code signs out all other devices. Trying many codes is slowed down, but only roughly. What
+  protects a family is that there are a trillion possible codes.
 - **Losing every device** means the code is the only way back in. There is no other recovery.
 
 `npm run dev` needs `npm run preview` running next to it for families to work.
