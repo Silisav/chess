@@ -21,6 +21,7 @@ import {
   startGame,
   startPuzzles,
   tapMove,
+  whenSaved,
 } from './helpers';
 
 const TYPES: Record<string, string> = {
@@ -244,6 +245,7 @@ test('offers an update between games, never during one', async ({ page }) => {
   await expectReadyOffline(page);
   await startGame(page);
   await playMoves(page, 'e2e4', tapMove);
+  await whenSaved(page);
 
   await site.publishUpdate();
   await page.reload();
