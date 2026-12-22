@@ -55,7 +55,8 @@ describe('the packs', () => {
       return answer !== 'solved' || mate !== /mate/i.test(puzzle.theme);
     });
     expect(broken).toEqual([]);
-  });
+    // Takes seconds of pure calculation, and the machines at GitHub and Cloudflare are slower.
+  }, 60_000);
 });
 
 describe('PuzzleSolver', () => {
