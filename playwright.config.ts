@@ -19,7 +19,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: 'list',
+  // On GitHub, also show each failure on the run's summary page.
+  reporter: process.env.CI ? [['list'], ['github']] : 'list',
+  ...(process.env.CI && { workers: '100%' }),
   use: { baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure' },
   projects: browsers.flatMap((browserName) =>
     viewports.map(({ name, width, height }) => ({
