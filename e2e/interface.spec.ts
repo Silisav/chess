@@ -84,6 +84,8 @@ test('switches language in two taps, fits in each one, and remembers it', async 
     await whenSaved(page);
     await page.reload();
     await expect(page).toHaveTitle(title);
+    // The title is ready a moment before the saved game is.
+    await expect(page.getByRole('button', { name: undo, exact: true })).toBeVisible();
     await expectGoodFit(page);
   }
 });
