@@ -36,7 +36,7 @@ function PlayerSection({ profile }: { profile: Profile }) {
         value={profile.avatar}
         onChange={(avatar) => void updateProfile(profile.id, { avatar })}
       />
-      <LanguageChoice note={t('language.player')} />
+      <LanguageChoice />
       <button
         type="button"
         className="button-danger delete-player"

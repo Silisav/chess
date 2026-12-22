@@ -42,11 +42,11 @@ export function deviceLocale(languages: readonly string[]): Locale {
   return 'el';
 }
 
+/** One for the whole device. It never follows a player, so no screen can switch it back. */
 export const localeSetting = createSetting<Locale>(
   'locale',
   LOCALES.map(({ code }) => code),
   () => deviceLocale(navigator.languages),
-  { shared: true },
 );
 
 /** Call once before the first render. */

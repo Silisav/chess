@@ -184,8 +184,6 @@
   "settings.help": "Help",
   "settings.board": "Board",
   "settings.parents": "Parents",
-  "language.device": "Also for new players. Each player keeps their own language.",
-  "language.player": "Other players keep their own.",
   "parents.question": "For parents: what is {a} × {b}?",
   "parents.open": "Open",
   "parents.wrong": "That is not right. Try again.",

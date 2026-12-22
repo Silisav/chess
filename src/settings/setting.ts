@@ -1,10 +1,8 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * A choice such as the language. While someone is playing it follows their profile;
- * otherwise it is the device's own, used on the "Who is playing?" screen. A `shared` one also
- * becomes the device's when a player changes it, so that screen does not go back to an older one.
- */
+ * A choice such as the look. While someone is playing it follows their profile;
+ * otherwise it is the device's own, used on the "Who is playing?" screen. */
 export interface Setting<T extends string> {
   get: () => T;
   /** Changes it for whoever is playing, or for the device when nobody is. */
@@ -20,7 +18,6 @@ export function createSetting<T extends string>(
   name: string,
   allowed: readonly T[],
   initial: () => T,
-  { shared = false }: { shared?: boolean } = {},
 ): Setting<T> {
   const key = `chess.${name}`;
   const listeners = new Set<() => void>();
@@ -52,8 +49,7 @@ export function createSetting<T extends string>(
       if (player) {
         player.value = value;
         player.save(value);
-      }
-      if (!player || shared) {
+      } else {
         device = value;
         try {
           localStorage.setItem(key, value);

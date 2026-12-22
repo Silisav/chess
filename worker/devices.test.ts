@@ -53,10 +53,7 @@ async function family(size = 2) {
 }
 
 const player = (db: Database, name: string) =>
-  createProfile(
-    { name, avatar: 'fox', locale: 'it', theme: 'playful', boardView: 'fixed', ...AID_DEFAULTS },
-    db,
-  );
+  createProfile({ name, avatar: 'fox', theme: 'playful', boardView: 'fixed', ...AID_DEFAULTS }, db);
 
 async function play(db: Database, id: string, moves: string) {
   const session = GameSession.fromPgn((await getGame(id, db))?.pgn ?? '');
@@ -100,13 +97,13 @@ describe('two devices', () => {
     await saveAttempt({ ...createAttempt(leo.id, puzzle), solved: true }, second);
     await play(second, game, 'g1f3');
     await updateProfile(anna.id, { name: 'Άννα' }, first);
-    await updateProfile(anna.id, { locale: 'el' }, second);
+    await updateProfile(anna.id, { theme: 'classic' }, second);
     await sync(first);
     await sync(second);
     await sync(first);
     expect((await getGame(game, first))?.moveCount).toBe(3);
     expect(await listAttempts(leo.id, first)).toHaveLength(1);
-    expect((await listProfiles(first))[0]).toMatchObject({ name: 'Άννα', locale: 'el' });
+    expect((await listProfiles(first))[0]).toMatchObject({ name: 'Άννα', theme: 'classic' });
     expect(await contents(second)).toEqual(await contents(first));
     expect((await getFamily(first))?.syncedAt).not.toBeNull();
   });
@@ -206,11 +203,11 @@ describe('two devices', () => {
     if (!link) throw new Error('No family');
     const batch = await nextBatch(second);
     const answer = await server.sync(link, { cursor: link.cursor, changes: batch.changes });
-    await updateProfile(anna.id, { locale: 'el' }, second);
+    await updateProfile(anna.id, { theme: 'classic' }, second);
     await receive(link.token, batch, answer, second);
-    expect((await listProfiles(second))[0]?.locale).toBe('el');
+    expect((await listProfiles(second))[0]?.theme).toBe('classic');
     await sync(second);
-    expect((await listProfiles(second))[0]).toMatchObject({ name: 'Άννα', locale: 'el' });
+    expect((await listProfiles(second))[0]).toMatchObject({ name: 'Άννα', theme: 'classic' });
   });
 
   it('carry on when the connection breaks before the answer arrives', async () => {
@@ -297,7 +294,7 @@ it.each([1, 2, 3, 4, 5, 6])(
         solved.add(attempt.id);
       } else if (choice === 6) await updateProfile(profile.id, { name: `N${step}` }, db);
       else if (choice === 7)
-        await updateProfile(profile.id, { locale: pick(['el', 'it', 'en']) }, db);
+        await updateProfile(profile.id, { theme: pick(['playful', 'classic']) }, db);
       else if (choice < 10 && games.length > 0) {
         const session = GameSession.fromPgn(pick(games).pgn);
         const { id } = pick(games);

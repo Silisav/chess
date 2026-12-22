@@ -32,10 +32,7 @@ afterEach(async () => {
 });
 
 const player = (name: string) =>
-  createProfile(
-    { name, avatar: 'fox', locale: 'it', theme: 'playful', boardView: 'fixed', ...AID_DEFAULTS },
-    db,
-  );
+  createProfile({ name, avatar: 'fox', theme: 'playful', boardView: 'fixed', ...AID_DEFAULTS }, db);
 
 async function playedGame(startedBy: string, white: string | null, black: string | null) {
   const game = await createGame({ startedBy, whiteProfileId: white, blackProfileId: black }, db);
@@ -49,10 +46,10 @@ describe('profiles', () => {
   it('are listed in the order they were made and can be changed', async () => {
     const anna = await player('Anna');
     await player('Nikos');
-    await updateProfile(anna.id, { locale: 'el', name: 'Άννα' }, db);
+    await updateProfile(anna.id, { theme: 'classic', name: 'Άννα' }, db);
     const profiles = await listProfiles(db);
     expect(profiles.map(({ name }) => name)).toEqual(['Άννα', 'Nikos']);
-    expect(profiles[0]).toMatchObject({ locale: 'el', theme: 'playful' });
+    expect(profiles[0]).toMatchObject({ theme: 'classic', boardView: 'fixed' });
     expect(profiles[0]?.updatedAt).toBeGreaterThan(anna.updatedAt);
   });
 

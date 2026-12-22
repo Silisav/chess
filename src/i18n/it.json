@@ -184,8 +184,6 @@
   "settings.help": "Aiuti",
   "settings.board": "Scacchiera",
   "settings.parents": "Genitori",
-  "language.device": "Anche per i nuovi giocatori. Ogni giocatore tiene la sua lingua.",
-  "language.player": "Gli altri giocatori tengono la loro.",
   "parents.question": "Per i genitori: quanto fa {a} × {b}?",
   "parents.open": "Apri",
   "parents.wrong": "Non è giusto. Riprova.",

@@ -448,12 +448,6 @@
   flex: 1 1 auto;
 }
 
-.choice .choice-note {
-  margin-top: 0.5rem;
-  color: var(--color-muted);
-  font-size: 0.875rem;
-}
-
 /* Filled and bold, so the chosen one does not rely on colour alone. */
 .choice-options button[aria-pressed="true"] {
   border-color: var(--color-accent);

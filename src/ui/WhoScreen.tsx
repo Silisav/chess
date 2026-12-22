@@ -64,7 +64,7 @@ export function WhoScreen({ profiles }: { profiles: readonly Profile[] }) {
           {t('family.join')}
         </button>
       )}
-      <LanguageChoice note={t('language.device')} />
+      <LanguageChoice />
       {!empty && <Notices />}
       {parentsOpen && (
         <Dialog

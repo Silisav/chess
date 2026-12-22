@@ -184,8 +184,6 @@
   "settings.help": "Βοήθεια",
   "settings.board": "Σκακιέρα",
   "settings.parents": "Γονείς",
-  "language.device": "Και για τους νέους παίκτες. Κάθε παίκτης κρατά τη δική του γλώσσα.",
-  "language.player": "Οι άλλοι παίκτες κρατούν τη δική τους.",
   "parents.question": "Για γονείς: πόσο κάνει {a} × {b};",
   "parents.open": "Άνοιγμα",
   "parents.wrong": "Δεν είναι σωστό. Δοκίμασε ξανά.",

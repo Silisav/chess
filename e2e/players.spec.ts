@@ -14,29 +14,76 @@ import {
   whenSaved,
 } from './helpers';
 
-test('gives each player their own language and look', async ({ page }) => {
+test('gives each player their own look', async ({ page }) => {
   await openApp(page);
   await addPlayer(page, 'Anna');
-  await button(page, 'Settings').click();
-  await button(page, 'Italiano').click();
-  await button(page, 'Scacchiera').click();
-  await page.getByRole('button', { name: 'Classico' }).click();
+  await openSettings(page, 'Board');
+  await button(page, 'Classic').click();
   await page.keyboard.press('Escape');
-  await expect(page).toHaveTitle('Scacchi');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'classic');
-
-  // The screen everyone shares keeps the last language, but not the look.
-  await button(page, 'Cambia giocatore').click();
-  await expect(page.getByRole('heading', { name: 'Chi gioca?' })).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'playful');
-  await button(page, 'English').click();
-  await addPlayer(page, 'Nikos', 'owl');
-  await expect(page).toHaveTitle('Chess');
 
   await button(page, 'Switch player').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'playful');
   await button(page, 'Anna').click();
-  await expect(page).toHaveTitle('Scacchi');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'classic');
+});
+
+test('keeps one language on every screen and for every player', async ({ page }) => {
+  await openApp(page);
+  await addPlayer(page, 'Anna');
+  await button(page, 'Switch player').click();
+  await addPlayer(page, 'Nikos', 'owl');
+  // Players made by an older version have a language of their own, which no longer counts.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('chess');
+        open.onerror = reject;
+        open.onsuccess = () => {
+          const change = open.result.transaction('profiles', 'readwrite');
+          const store = change.objectStore('profiles');
+          store.getAll().onsuccess = (event) => {
+            const all = (event.target as IDBRequest<{ id: string }[]>).result;
+            for (const profile of all) store.put({ ...profile, locale: 'el' });
+          };
+          change.oncomplete = () => {
+            open.result.close();
+            resolve();
+          };
+        };
+      }),
+  );
+  await page.reload();
+  await button(page, 'Switch player').click();
+
+  // Chosen before a player is.
+  await button(page, 'Italiano').click();
+  const back = page.locator('.top-bar > button').first();
+  for (const name of ['Anna', 'Nikos']) {
+    await button(page, name).click();
+    await expect(button(page, 'Giocate in due')).toBeVisible();
+    await button(page, 'Problemi').click();
+    await expect(page.getByRole('heading', { name: 'Problemi' })).toBeVisible();
+    await back.click();
+    await page.locator('.home-progress').click();
+    await expect(page.getByRole('heading', { name: 'Progressi' })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Progressi' })).toBeVisible();
+    await back.click();
+    await back.click();
+    await expect(page.getByRole('heading', { name: 'Chi gioca?' })).toBeVisible();
+  }
+
+  // Chosen by one player, for everyone.
+  await button(page, 'Nikos').click();
+  await button(page, 'Opzioni').click();
+  await button(page, 'Ελληνικά').click();
+  await page.keyboard.press('Escape');
+  await button(page, 'Αλλαγή παίκτη').click();
+  await expect(page.getByRole('heading', { name: 'Ποιος παίζει;' })).toBeVisible();
+  await button(page, 'Anna').click();
+  await expect(button(page, 'Παίξτε δύο μαζί')).toBeVisible();
+  await expect(page).toHaveTitle('Σκάκι');
 });
 
 test('saves after every move and continues after the app is closed', async ({ page }) => {

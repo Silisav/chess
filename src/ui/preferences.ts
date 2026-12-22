@@ -1,10 +1,8 @@
-import { localeSetting } from '../i18n';
 import { aidSettings, boardViewSetting, type Setting, themeSetting } from '../settings';
 import { type Preferences, type Profile, updateProfile } from '../store';
 
 /** Every choice that belongs to a player. */
 const SETTINGS: { [Name in keyof Preferences]: Setting<Preferences[Name]> } = {
-  locale: localeSetting,
   theme: themeSetting,
   boardView: boardViewSetting,
   ...aidSettings,

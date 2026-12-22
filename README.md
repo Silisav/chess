@@ -34,7 +34,7 @@ Text shown to users belongs in these files, never in components.
 A key missing from any file fails the checks.
 
 A new visitor gets Greek or Italian to match the device, and Greek otherwise.
-The language can be changed at any time. Each player keeps their own.
+The language can be changed at any time, and applies to the whole device.
 
 ## Offline use, saving and updates
 

@@ -1,14 +1,12 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { GameResult } from '../game';
-import type { Locale } from '../i18n';
 import type { AvatarName } from '../profiles/avatars';
 import type { PuzzleTheme } from '../puzzles';
 import type { Kind, Membership } from '../remote/protocol';
 import { AID_DEFAULTS, type Aid, type BoardView, type Switch, type Theme } from '../settings';
 
-/** What each player likes. It follows them, not the device. */
+/** What each player likes. It follows them, unlike the language, which belongs to the device. */
 export interface Preferences extends Record<Aid, Switch> {
-  locale: Locale;
   theme: Theme;
   boardView: BoardView;
 }
