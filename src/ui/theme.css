@@ -1,0 +1,71 @@
+:root {
+  --color-background: #fff8ec;
+  --color-text: #3b2a1a;
+  --color-accent: #a8430f;
+  --color-square-light: #ffe3b3;
+  --color-square-dark: #d9823b;
+  --font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-family);
+}
+
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  min-height: 100dvh;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  text-align: center;
+}
+
+.placeholder-board {
+  flex: none;
+  width: min(80vw, 55dvh);
+  aspect-ratio: 1;
+  border-radius: 0.75rem;
+  background:
+    repeating-conic-gradient(var(--color-square-dark) 0% 25%, var(--color-square-light) 0% 50%) 0 0
+    / 25% 25%;
+}
+
+.placeholder-text h1 {
+  margin: 0;
+  font-size: clamp(2.5rem, 8vmin, 4.5rem);
+}
+
+.placeholder-text p {
+  margin: 0.5rem 0 0;
+  font-size: 1.25rem;
+}
+
+.placeholder-text .placeholder-soon {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+@media (orientation: landscape) {
+  .placeholder {
+    flex-direction: row;
+    gap: 3rem;
+  }
+
+  .placeholder-board {
+    width: min(45vw, 80dvh);
+  }
+}

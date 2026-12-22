@@ -1,0 +1,14 @@
+import { t } from '../i18n';
+
+export function App() {
+  return (
+    <main className="placeholder">
+      <div className="placeholder-board" data-testid="board" aria-hidden="true" />
+      <div className="placeholder-text">
+        <h1>{t('app.title')}</h1>
+        <p>{t('app.tagline')}</p>
+        <p className="placeholder-soon">{t('app.comingSoon')}</p>
+      </div>
+    </main>
+  );
+}
