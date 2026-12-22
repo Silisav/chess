@@ -35,12 +35,14 @@ function useResultText() {
 
 export function HomeScreen({ profile, profiles }: { profile: Profile; profiles: Profile[] }) {
   const { locale, t } = useI18n();
-  const games = useGames(profile.id) ?? [];
-  const attempts = useAttempts(profile.id) ?? [];
-  const streak = countStreak(games, attempts);
+  const games = useGames(profile.id);
+  const attempts = useAttempts(profile.id);
   const [open, setOpen] = useState<'computer' | 'together' | 'edit' | 'delete' | 'settings'>();
   const close = () => setOpen(undefined);
   const resultText = useResultText();
+  // Buttons that appear a moment later would push the others away from under a finger.
+  if (!games || !attempts) return null;
+  const streak = countStreak(games, attempts);
 
   const openGame = (gameId: string) => goTo({ profileId: profile.id, gameId });
   const versus = (game: SavedGame) => {

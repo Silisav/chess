@@ -107,3 +107,22 @@ test('follows the Back button, and stays in the game after a reload', async ({ p
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Who is playing?' })).toBeVisible();
 });
+
+test('shows the home screen only once its games are loaded', async ({ page }) => {
+  await openGame(page);
+  await playMoves(page, 'e2e4', tapMove);
+  await whenSaved(page);
+  // Record the first big button of every home screen that is drawn, however briefly.
+  await page.evaluate(() => {
+    const first: (string | null)[] = [];
+    new MutationObserver(() => {
+      const large = document.querySelector('.page > .button-large');
+      if (large) first.push(large.textContent);
+    }).observe(document.body, { childList: true, subtree: true });
+    Object.assign(window, { first });
+  });
+  await button(page, 'Home').click();
+  await expect(button(page, 'Continue Anna – Guest')).toBeVisible();
+  const first = await page.evaluate(() => (window as unknown as { first: string[] }).first);
+  expect(first[0]).toContain('Continue');
+});

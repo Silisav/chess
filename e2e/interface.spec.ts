@@ -173,6 +173,8 @@ test('fits the puzzle screens in every language and look', async ({ page }) => {
 
 for (const theme of ['playful', 'classic']) {
   test(`fits the coaching screens in every language, ${theme}`, async ({ page }) => {
+    // Reviewing a whole game takes several seconds on GitHub's machines.
+    test.setTimeout(120_000);
     await openApp(page, { theme });
     await addPlayer(page, 'Anna');
     await saveComputerGame(page, LOST_GAME);
@@ -212,7 +214,7 @@ for (const theme of ['playful', 'classic']) {
       await expect(lower).toHaveCount(4);
       await expectGoodFit(page);
       await lower.nth(3).tap();
-      await expect(page.locator('.moments button')).toHaveCount(3);
+      await expect(page.locator('.moments button')).toHaveCount(3, { timeout: 30_000 });
       await expectGoodFit(page, '.review-panel');
       await page.locator('.moments button').last().tap();
       await expectPhase(page, 'play');
