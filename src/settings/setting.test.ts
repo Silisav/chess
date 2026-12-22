@@ -57,4 +57,16 @@ describe('createSetting', () => {
     setting.unfollow();
     expect(setting.get()).toBe('apple');
   });
+
+  it('keeps the last choice for the device too when it is shared', () => {
+    const saved = stubStorage({ 'chess.fruit': 'apple' });
+    const setting = createSetting('fruit', ['apple', 'pear'], () => 'apple', { shared: true });
+    setting.follow('pear', vi.fn());
+    // Only a choice counts, not who happens to be playing.
+    expect(saved['chess.fruit']).toBe('apple');
+    setting.set('pear');
+    setting.unfollow();
+    expect(setting.get()).toBe('pear');
+    expect(saved['chess.fruit']).toBe('pear');
+  });
 });

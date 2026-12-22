@@ -37,7 +37,7 @@ function SyncStatus({ syncedAt }: { syncedAt: number | null }) {
 }
 
 /** Shares the players on this device with the family's other devices. */
-export function FamilySection({ profileId }: { profileId: string }) {
+export function FamilySection({ profileId }: { profileId?: string | undefined }) {
   const { t } = useI18n();
   const link = useFamilyLink();
   const [joining, setJoining] = useState(false);

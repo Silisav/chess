@@ -103,3 +103,9 @@ export function extremes(themes: readonly ThemeProgress[]): {
   if (!first || !last || first.share === last.share) return {};
   return { strongest: first.theme, weakest: last.theme };
 }
+
+/** What to practise next: the weakest theme once that is clear, before that a new one. */
+export function suggestTheme(themes: readonly ThemeProgress[]): PuzzleTheme | 'mix' {
+  const tried = new Set(themes.map(({ theme }) => theme));
+  return extremes(themes).weakest ?? PUZZLE_THEMES.find((theme) => !tried.has(theme)) ?? 'mix';
+}

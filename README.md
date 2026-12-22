@@ -47,8 +47,9 @@ The language can be changed at any time. Each player keeps their own.
 
 ## Families and syncing
 
-A parent creates a family in the settings, under Parents, and types its 12-digit code on each other
-device. There are no accounts, email addresses or passwords. Without a family, no request is sent.
+A parent creates a family in the settings, under Parents (also reached from "Who is playing?"), and
+types its 12-digit code on each other device. There are no accounts, email addresses or passwords.
+Without a family, no request is sent.
 
 - **What is stored:** names, animals, choices, games and puzzle results, on Cloudflare. A parent can
   delete it all from the settings. Each device keeps its own copy.
@@ -99,7 +100,7 @@ from 400 to 1600. The packs are in the repository, so this is only needed to cha
 ## Coaching
 
 Each player can switch every aid on or off in the settings, under Help. The last one is under
-Parents, behind a multiplication, together with deleting a player.
+Parents, behind a multiplication. Deleting a player is under Player and asks one too.
 
 | Aid                  | At first | What it does                                                             |
 | -------------------- | -------- | ------------------------------------------------------------------------ |
@@ -114,6 +115,7 @@ Parents, behind a multiplication, together with deleting a player.
   agree that the move is a mistake. So a good sacrifice is not questioned.
 - The review looks for the moves that cost the most chances of winning, only on the player's own
   side. It takes a second or two and is not stored.
+- The progress page suggests a theme to practise: the weakest one, or a new one until that is clear.
 - A win against the computer gives three stars and a puzzle one. Stars, days in a row, open opponents
   and the progress page are all worked out from the stored games and attempts.
 

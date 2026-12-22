@@ -42,6 +42,17 @@
   justify-content: center;
 }
 
+.who .top-bar {
+  justify-content: flex-end;
+  margin-bottom: auto;
+}
+
+/* Keeps the players in the middle of what is left under the bar. */
+.who:has(.top-bar)::after {
+  content: "";
+  margin-top: auto;
+}
+
 .avatar {
   flex: none;
   font-size: 1.5rem;
@@ -301,6 +312,14 @@
 .field input:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+.delete-player {
+  display: flex;
+  align-items: center;
+  align-self: start;
+  justify-self: start;
+  gap: 0.5rem;
 }
 
 .avatars {

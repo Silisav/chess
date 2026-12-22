@@ -140,6 +140,12 @@ test('fits the player and home screens in every language', async ({ page }) => {
     await expectPageFits(page);
   }
   await addPlayer(page, 'Μαξιμιλιανός Αλ');
+  await page.locator('.top-bar > button').first().tap();
+  for (const { name } of languages) {
+    await button(page, name).tap();
+    await expectPageFits(page);
+  }
+  await page.locator('.players button').first().tap();
   await startGame(page);
   await playMoves(page, 'e2e4', tapMove);
   await button(page, 'Back').click();
@@ -234,7 +240,8 @@ for (const theme of ['playful', 'classic']) {
       await page.keyboard.press('Escape');
 
       await back.tap();
-      await expect(page.locator('.totals')).toHaveCount(2);
+      await page.locator('.progress-more summary').tap();
+      await expect(page.locator('.totals')).toHaveCount(3);
       await expectPageFits(page);
       await expectNoCutText(page, '.page');
       await page.goBack();

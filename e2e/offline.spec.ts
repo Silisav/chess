@@ -87,7 +87,7 @@ test.afterEach(async () => {
 
 async function expectReadyOffline(page: Page) {
   await openSettings(page, 'Parents');
-  await expect(page.getByText('Ready to use offline')).toBeVisible();
+  await expect(page.getByText('Works without internet')).toBeVisible();
   await page.keyboard.press('Escape');
 }
 

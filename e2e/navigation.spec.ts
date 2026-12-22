@@ -42,9 +42,9 @@ test('closes only the window with Back', async ({ page }) => {
 test('closes one window at a time when one is on top of another', async ({ page }) => {
   await openApp(page);
   await addPlayer(page, 'Anna');
-  await openSettings(page, 'Parents');
-  await passParentCheck(page);
+  await openSettings(page, 'Player');
   await button(page, 'Delete player').click();
+  await passParentCheck(page);
   await expect(button(page, 'Yes')).toBeVisible();
   await page.goBack();
   await expect(button(page, 'Yes')).toBeHidden();

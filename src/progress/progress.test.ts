@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PuzzleTheme } from '../puzzles';
+import { PUZZLE_THEMES, type PuzzleTheme } from '../puzzles';
 import type { PuzzleAttempt, SavedGame } from '../store';
 import {
   countResults,
@@ -7,6 +7,7 @@ import {
   countStreak,
   extremes,
   strongestOpen,
+  suggestTheme,
   themeProgress,
 } from './index';
 
@@ -129,5 +130,16 @@ describe('themes', () => {
     ]);
     expect(extremes(more)).toEqual({ strongest: 'fork', weakest: 'pin' });
     expect(extremes(themeProgress([...tries('pin', 3, 3), ...tries('fork', 3, 3)]))).toEqual({});
+  });
+
+  it('suggests a new theme, or the weakest one once that is clear', () => {
+    expect(suggestTheme([])).toBe('mateIn1');
+    expect(suggestTheme(themeProgress(tries('mateIn1', 1, 0)))).toBe('mateIn2');
+    expect(suggestTheme(themeProgress([...tries('pin', 1, 4), ...tries('fork', 4, 1)]))).toBe(
+      'pin',
+    );
+    expect(suggestTheme(themeProgress(PUZZLE_THEMES.flatMap((one) => tries(one, 1, 0))))).toBe(
+      'mix',
+    );
   });
 });

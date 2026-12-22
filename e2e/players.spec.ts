@@ -25,10 +25,11 @@ test('gives each player their own language and look', async ({ page }) => {
   await expect(page).toHaveTitle('Scacchi');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'classic');
 
-  // The device keeps its own choice for the screen everyone shares.
+  // The screen everyone shares keeps the last language, but not the look.
   await button(page, 'Cambia giocatore').click();
-  await expect(page.getByRole('heading', { name: 'Who is playing?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Chi gioca?' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'playful');
+  await button(page, 'English').click();
   await addPlayer(page, 'Nikos', 'owl');
   await expect(page).toHaveTitle('Chess');
 
@@ -91,17 +92,18 @@ test('changes a player, and asks before deleting one', async ({ page }) => {
   await button(page, 'Close').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('🐼Άννα');
 
-  await openSettings(page, 'Parents');
-  await expect(button(page, 'Delete player')).toBeHidden();
+  await openSettings(page, 'Player');
+  await button(page, 'Delete player').click();
+  await expect(button(page, 'Yes')).toBeHidden();
   await page.getByLabel('For parents').fill('1');
   await button(page, 'Open').click();
   await expect(page.getByText('That is not right. Try again.')).toBeVisible();
-  await expect(button(page, 'Delete player')).toBeHidden();
+  await expect(button(page, 'Yes')).toBeHidden();
   await passParentCheck(page);
-  await button(page, 'Delete player').click();
   await button(page, 'No').click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Άννα');
   await button(page, 'Delete player').click();
+  await passParentCheck(page);
   await button(page, 'Yes').click();
   await expect(page.getByRole('heading', { name: 'Welcome!' })).toBeVisible();
   await expect(button(page, 'Άννα')).toBeHidden();

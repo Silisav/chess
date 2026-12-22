@@ -25,7 +25,7 @@ async function openFamily(page: Page) {
 }
 
 const closeSettings = (page: Page) => button(page, 'Close').click();
-const inSync = (page: Page) => expect(page.getByText('Everything is in sync')).toBeVisible();
+const inSync = (page: Page) => expect(page.getByText('Everything is up to date')).toBeVisible();
 
 /** Creates a family for the player who is at home, and returns its code. */
 async function createFamily(page: Page) {
@@ -52,6 +52,15 @@ test('shares players and games, also those played without internet', async ({ pa
   const code = await createFamily(page);
   expect(code).toMatch(/^\d{4} \d{4} \d{4}$/);
 
+  // The code can be found without choosing a player first.
+  await button(page, 'Switch player').click();
+  await button(page, 'Parents').click();
+  await expect(page.locator('.family-code')).toBeHidden();
+  await passParentCheck(page);
+  await expect(page.locator('.family-code strong')).toHaveText(code);
+  await closeSettings(page);
+  await button(page, 'Anna').click();
+
   const tablet = await otherDevice(browser);
   await typeCode(tablet, code);
   await button(tablet, 'Anna').click();
@@ -61,7 +70,7 @@ test('shares players and games, also those played without internet', async ({ pa
   await playMoves(page, 'e2e4 e7e5', tapMove);
   await button(page, 'Back').click();
   await openFamily(page);
-  await expect(page.getByText('Will sync when there is internet')).toBeVisible();
+  await expect(page.getByText('Will update when there is internet')).toBeVisible();
   await page.context().setOffline(false);
   await inSync(page);
 
@@ -166,12 +175,12 @@ test('can be left or deleted without losing players', async ({ page, browser }) 
   await addPlayer(page, 'Anna');
   const code = await createFamily(page);
   await openFamily(page);
-  await button(page, 'Remove this device').click();
+  await button(page, 'Stop sharing on this device').click();
   await button(page, 'Yes').click();
   await expect(button(page, 'Create a family')).toBeVisible();
   await typeCode(page, code);
   await inSync(page);
-  await button(page, 'Delete from the internet').click();
+  await button(page, 'Delete the family').click();
   await button(page, 'Yes').click();
   await expect(button(page, 'Create a family')).toBeVisible();
   await closeSettings(page);

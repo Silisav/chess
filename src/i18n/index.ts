@@ -46,6 +46,7 @@ export const localeSetting = createSetting<Locale>(
   'locale',
   LOCALES.map(({ code }) => code),
   () => deviceLocale(navigator.languages),
+  { shared: true },
 );
 
 /** Call once before the first render. */

@@ -3,17 +3,20 @@ import { useI18n } from '../i18n';
 import { createProfile, keepStorage, type Profile, useFamilyLink } from '../store';
 import { AddPlayerDialog } from './AddPlayerDialog';
 import { Avatar } from './Avatar';
+import { Dialog } from './Dialog';
 import { Icon } from './Icon';
 import { JoinFamilyDialog } from './JoinFamilyDialog';
 import { LanguageChoice } from './LanguageChoice';
 import { Notices } from './Notices';
 import { goTo } from './navigation';
+import { ParentsSection } from './ParentsSection';
 import { currentPreferences } from './preferences';
 
 export function WhoScreen({ profiles }: { profiles: readonly Profile[] }) {
   const { t } = useI18n();
   const [adding, setAdding] = useState(false);
   const [joining, setJoining] = useState(false);
+  const [parentsOpen, setParentsOpen] = useState(false);
   const link = useFamilyLink();
   const empty = profiles.length === 0;
   // Someone with players joins from the settings, where a parent has to answer first.
@@ -31,6 +34,14 @@ export function WhoScreen({ profiles }: { profiles: readonly Profile[] }) {
 
   return (
     <main className="page who">
+      {!empty && (
+        <header className="top-bar">
+          <button type="button" className="icon-button" onClick={() => setParentsOpen(true)}>
+            <Icon name="parents" />
+            {t('settings.parents')}
+          </button>
+        </header>
+      )}
       <h1>{t(empty ? 'who.welcome' : 'who.title')}</h1>
       {empty && <Notices beforeFirstPlayer />}
       <div className="players">
@@ -55,6 +66,15 @@ export function WhoScreen({ profiles }: { profiles: readonly Profile[] }) {
       )}
       <LanguageChoice note={t('language.device')} />
       {!empty && <Notices />}
+      {parentsOpen && (
+        <Dialog
+          title={t('settings.parents')}
+          className="settings"
+          onClose={() => setParentsOpen(false)}
+        >
+          <ParentsSection />
+        </Dialog>
+      )}
       {joining && <JoinFamilyDialog onClose={() => setJoining(false)} />}
       {adding && (
         <AddPlayerDialog onAdd={(details) => void add(details)} onClose={() => setAdding(false)} />

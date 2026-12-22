@@ -24,7 +24,7 @@ function Person({ label, profile }: { label: string; profile: Profile }) {
 
 interface JoinFamilyDialogProps {
   /** Who is playing, if anyone. */
-  profileId?: string;
+  profileId?: string | undefined;
   onClose: () => void;
 }
 

@@ -14,7 +14,6 @@ import {
   solvePuzzle,
   square,
   startGame,
-  startPuzzles,
   tapMove,
 } from './helpers';
 
@@ -105,9 +104,9 @@ test('switches each aid on and off for one player', async ({ page }) => {
   await expect(aid(page, 'Show my pieces under attack')).not.toBeChecked();
   await aid(page, 'Review mistakes after a game').click();
   await button(page, 'Parents').click();
-  await expect(aid(page, 'Opponents open one by one')).toBeHidden();
+  await expect(aid(page, 'Beat an opponent to unlock the next')).toBeHidden();
   await passParentCheck(page);
-  await aid(page, 'Opponents open one by one').click();
+  await aid(page, 'Beat an opponent to unlock the next').click();
   await page.keyboard.press('Escape');
   await button(page, 'Play the computer').click();
   await expect(page.getByRole('button', { name: 'Drago, level 8' })).toBeEnabled();
@@ -126,7 +125,7 @@ test('switches each aid on and off for one player', async ({ page }) => {
   await expect(aid(page, 'Show my pieces under attack')).toBeChecked();
   await button(page, 'Parents').click();
   await passParentCheck(page);
-  await expect(aid(page, 'Opponents open one by one')).toBeChecked();
+  await expect(aid(page, 'Beat an opponent to unlock the next')).toBeChecked();
 });
 
 test('opens the next opponent after a win, and gives stars', async ({ page }) => {
@@ -211,19 +210,22 @@ test('shows stars, days in a row and progress', async ({ page }) => {
   await openApp(page);
   await addPlayer(page, 'Anna');
   await button(page, 'Stars: 0 Progress').click();
-  await expect(page.getByText('Solve a few puzzles to see them here.')).toBeVisible();
-  await button(page, 'Back').click();
-
-  await startPuzzles(page, 'Mate in 1');
+  await expect(page.locator('.totals')).toHaveText('Stars★ 0Days in a row 0');
+  await expect(page.getByText('Solve a puzzle: 1 star.')).toBeVisible();
+  // Nothing to tell yet.
+  await expect(page.getByText('More details')).toBeHidden();
+  await button(page, 'Practise Mate in 1').click();
   await solvePuzzle(page, tapMove);
   await expect(page.locator('.message')).toContainText('Stars: +1');
   await page.goBack();
   await page.goBack();
   await saveComputerGame(page, '1. e4 e5 2. Qh5 Nc6 3. Bc4 a6 4. Qxf7#');
   await button(page, 'Stars: 4 Days in a row: 1 Progress').click();
-  await expect(page.locator('.totals').first()).toHaveText(
-    'Stars★ 4Days in a row1Games1Puzzles solved1',
-  );
+  await expect(page.locator('.totals').first()).toHaveText('Stars★ 4Days in a row 1');
+  await expect(button(page, 'Practise Mate in 2')).toBeVisible();
+  await expect(page.locator('.totals').last()).toBeHidden();
+  await page.getByText('More details').click();
+  await expect(page.locator('.totals').nth(1)).toHaveText('Games1Puzzles solved1');
   await expect(page.locator('.totals').last()).toHaveText('Won1Drawn0Lost0');
   await expect(page.getByRole('img', { name: 'From 600 to' })).toBeVisible();
   await expect(page.getByRole('listitem')).toContainText(['Mate in 1100% of 1']);
