@@ -293,3 +293,24 @@ it('hides games from versions of the app that cannot store them', async () => {
   const { changes } = await server.sync(home.link, { cursor: 0, changes: [] });
   expect(changes.map(({ kind }) => kind)).toEqual(['profile', 'profile']);
 });
+
+describe('deleting a family', () => {
+  it('deletes its finished games, while the other family keeps its own copy', async () => {
+    const { north, south, id: household } = await linked();
+    const id = await start(north, south, household);
+    expect(await north.act(id, 'anna', { type: 'resign' })).toBe(200);
+    // It is still there after it is over.
+    expect(await south.act(id, 'leo', { type: 'offerDraw' })).toBe(409);
+    expect((await north.ask('DELETE', 'family')).status).toBe(200);
+    expect(await south.act(id, 'leo', { type: 'offerDraw' })).toBe(404);
+    expect((await south.sync()).matches.get(id)).toMatchObject({ state: 'over', result: '0-1' });
+  });
+
+  it('ends an open game for the other family, and then deletes it', async () => {
+    const { north, south, id: household } = await linked();
+    const id = await start(north, south, household);
+    expect((await north.ask('DELETE', 'family')).status).toBe(200);
+    expect((await south.sync()).matches.get(id)).toMatchObject({ state: 'over', result: '0-1' });
+    expect(await south.act(id, 'leo', { type: 'offerDraw' })).toBe(404);
+  });
+});

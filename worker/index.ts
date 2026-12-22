@@ -16,9 +16,11 @@ import {
 } from '../src/remote/protocol';
 import type { Env } from './env';
 import type { Seat } from './rules';
+import { totalsPage } from './totalsPage';
 
 export { Family, FamilyCode } from './family';
 export { RemoteGame } from './remoteGame';
+export { Totals } from './totals';
 
 const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
@@ -231,6 +233,12 @@ export default {
       if (!(await env.JOIN_LIMIT.limit({ key })).success) return problem(429);
       if (route === 'POST /api/family') return createFamily(env);
       if (route === 'POST /api/family/join') return joinFamily(env, await readBody(request));
+    }
+
+    if (route === 'GET /api/stats') {
+      const key = `stats:${request.headers.get('cf-connecting-ip') ?? 'unknown'}`;
+      if (!(await env.JOIN_LIMIT.limit({ key })).success) return problem(429);
+      return totalsPage(request, env);
     }
 
     const known = [

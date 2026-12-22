@@ -3,6 +3,7 @@ import type { Color } from '../src/game/types';
 import type { MatchAction } from '../src/remote/protocol';
 import type { Env } from './env';
 import { act, resign, type Seat, sideOf, type Table, viewFor } from './rules';
+import { totals } from './totals';
 
 /** How soon to try again when a family could not be told. */
 const RETRY_MS = 30_000;
@@ -15,6 +16,8 @@ interface Stored {
   id: string;
   /** Families that have not heard about the last change yet. */
   untold: string[];
+  /** One of the families was deleted, so nothing stays here once the other one knows. */
+  forgotten?: boolean;
 }
 
 /** One game between two devices. It decides alone what is allowed, one request at a time. */
@@ -71,6 +74,13 @@ export class RemoteGame extends DurableObject<Env> {
     else if (outcome !== table) {
       // A reaction does not make a game more recent.
       await this.change(table, outcome, action.type === 'react' ? table.updatedAt : now);
+      if (table.state === 'invited' && outcome.state === 'playing') {
+        this.ctx.waitUntil(
+          totals(this.env)
+            .gameStarted()
+            .catch(() => {}),
+        );
+      }
     }
     return 'done';
   }
@@ -88,6 +98,15 @@ export class RemoteGame extends DurableObject<Env> {
     else await this.save(table.id, null, table);
   }
 
+  /** A family is deleted, and what it played with it. */
+  async forget(family: string) {
+    await this.leave(family);
+    const stored = this.stored();
+    if (!stored) return;
+    this.ctx.storage.kv.put('game', { ...stored, forgotten: true });
+    if (stored.untold.length === 0) await this.ctx.storage.deleteAll();
+  }
+
   private change(before: Table, after: Table, updatedAt: number) {
     return this.save(before.id, { ...after, version: before.version + 1, updatedAt });
   }
@@ -95,6 +114,7 @@ export class RemoteGame extends DurableObject<Env> {
   private async save(id: string, table: Table | null, players = table) {
     const untold = [...new Set([players?.white.family, players?.black.family])];
     const stored: Stored = { id, table, untold: untold.filter((name) => name !== undefined) };
+    if (this.stored()?.forgotten) stored.forgotten = true;
     this.ctx.storage.kv.put('game', stored);
     await this.tell(stored);
   }
@@ -115,7 +135,7 @@ export class RemoteGame extends DurableObject<Env> {
     if (!latest || latest.table?.version !== table?.version) return;
     this.ctx.storage.kv.put('game', { ...latest, untold: failed });
     if (failed.length > 0) await this.ctx.storage.setAlarm(Date.now() + RETRY_MS);
-    else if (!table) await this.ctx.storage.deleteAll();
+    else if (!table || latest.forgotten) await this.ctx.storage.deleteAll();
   }
 
   override async alarm() {

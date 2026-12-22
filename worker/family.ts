@@ -13,7 +13,9 @@ import {
   type Version,
 } from '../src/remote/protocol';
 import type { Env } from './env';
+import { fingerprint } from './fingerprint';
 import { equal, resolve } from './resolve';
+import { totals } from './totals';
 
 /** More than a family will ever need, so that nobody can fill the storage. */
 const MAX_DEVICES = 30;
@@ -34,12 +36,6 @@ const toVersion = ({ kind, id, seq, data }: Row): Version => ({
   data: data === null ? null : (JSON.parse(data) as Data),
 });
 
-/** Tokens are long and random, so a plain fingerprint cannot be reversed. */
-async function fingerprint(token: string) {
-  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
-  return [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
 function sendNews(socket: WebSocket) {
   try {
     socket.send(NEWS);
@@ -54,6 +50,8 @@ function sendNews(socket: WebSocket) {
  */
 export class Family extends DurableObject<Env> {
   private readonly sql = this.ctx.storage.sql;
+  /** The day this family was last counted, so that it is not counted with every request. */
+  private counted = '';
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -92,7 +90,18 @@ export class Family extends DurableObject<Env> {
     `);
     this.addLinks();
     this.sql.exec('INSERT INTO family (code, seq) VALUES (?, 0)', code);
+    this.count();
     return this.addDevice();
+  }
+
+  /** Adds this family to the totals of the day. Nothing may ever fail because of that. */
+  private count() {
+    const day = new Date().toISOString().slice(0, 10);
+    const { name } = this.ctx.id;
+    if (this.counted === day || !name) return;
+    this.counted = day;
+    const seen = async () => totals(this.env).seen(await fingerprint(name));
+    this.ctx.waitUntil(seen().catch(() => {}));
   }
 
   private async addDevice(): Promise<string> {
@@ -124,6 +133,7 @@ export class Family extends DurableObject<Env> {
   async sync(token: string, request: SyncRequest): Promise<SyncResponse | null> {
     const device = await this.device(token);
     if (device === null) return null;
+    this.count();
     const { cursor, changes, matches = false } = request;
     const before = this.seq();
     const response = this.ctx.storage.transactionSync((): SyncResponse => {
@@ -331,6 +341,20 @@ export class Family extends DurableObject<Env> {
     );
   }
 
+  /** Gives up open games, and deletes finished ones too. Another family keeps its own copy. */
+  private async forgetMatches() {
+    const { name } = this.ctx.id;
+    if (!name) return;
+    const matches = this.sql
+      .exec<{ id: string }>("SELECT id FROM records WHERE kind = 'match' AND data IS NOT NULL")
+      .toArray();
+    await Promise.allSettled(
+      matches.map(({ id }) =>
+        this.env.REMOTE_GAME.get(this.env.REMOTE_GAME.idFromName(id)).forget(name),
+      ),
+    );
+  }
+
   /** Tells linked households about new names, and ends the games of players who are gone. */
   private async afterPlayersChanged(changes: readonly Change[]) {
     const links = this.sql.exec<{ id: string; family: string }>('SELECT * FROM links').toArray();
@@ -423,9 +447,14 @@ export class Family extends DurableObject<Env> {
     const code = this.code();
     if (code === null || (await this.device(token)) === null) return null;
     const links = this.sql.exec<{ id: string; family: string }>('SELECT * FROM links').toArray();
-    await this.giveUp(this.openMatches().map(({ id }) => id));
+    await this.forgetMatches();
     this.hangUp(() => true);
     await this.ctx.storage.deleteAll();
+    const { name } = this.ctx.id;
+    if (name)
+      await totals(this.env)
+        .gone(await fingerprint(name))
+        .catch(() => {});
     return { code, links };
   }
 }

@@ -8,17 +8,20 @@
   "dev": { "port": 4173 },
   "send_metrics": false,
   "assets": { "directory": "../dist", "not_found_handling": "none" },
+  "vars": { "STATS_KEY": "only for tests" },
   "durable_objects": {
     "bindings": [
       { "name": "FAMILY", "class_name": "Family" },
       { "name": "FAMILY_CODE", "class_name": "FamilyCode" },
-      { "name": "REMOTE_GAME", "class_name": "RemoteGame" }
+      { "name": "REMOTE_GAME", "class_name": "RemoteGame" },
+      { "name": "TOTALS", "class_name": "Totals" }
     ]
   },
   "exports": {
     "Family": { "type": "durable-object", "storage": "sqlite" },
     "FamilyCode": { "type": "durable-object", "storage": "sqlite" },
-    "RemoteGame": { "type": "durable-object", "storage": "sqlite" }
+    "RemoteGame": { "type": "durable-object", "storage": "sqlite" },
+    "Totals": { "type": "durable-object", "storage": "sqlite" }
   },
   "ratelimits": [
     { "name": "JOIN_LIMIT", "namespace_id": "1", "simple": { "limit": 100000, "period": 60 } }

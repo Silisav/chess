@@ -60,7 +60,8 @@ types its 12-digit code on each other device. There are no accounts, email addre
 Without a family, no request is sent.
 
 - **What is stored:** names, animals, choices, games and puzzle results, on Cloudflare. A parent can
-  delete it all from the settings. Each device keeps its own copy.
+  delete it all from the settings. Each device keeps its own copy, and so does another family of
+  the games they played together.
 - **Offline first:** everything is written to the device, which also notes what still has to be sent
   (`src/store/unsent.ts`). Sending happens after a change, when the connection returns, when the app
   is opened or left, and every minute.
@@ -183,6 +184,10 @@ Cloudflare builds and deploys each push to `main` with:
 
 - Build command: `npm run check`
 - Deploy command: `npx wrangler deploy`
+
+`/api/stats` shows the owner how many families and games between devices there are
+(`worker/totals.ts`). It counts without names. The page only exists once the Worker has a secret
+called `STATS_KEY`, which is its password. Any user name will do.
 
 A failed check stops the deploy. Browser tests run separately in GitHub Actions.
 

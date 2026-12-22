@@ -19,14 +19,16 @@
     "bindings": [
       { "name": "FAMILY", "class_name": "Family" },
       { "name": "FAMILY_CODE", "class_name": "FamilyCode" },
-      { "name": "REMOTE_GAME", "class_name": "RemoteGame" }
+      { "name": "REMOTE_GAME", "class_name": "RemoteGame" },
+      { "name": "TOTALS", "class_name": "Totals" }
     ]
   },
   // Removing or renaming a class here deletes what every family has stored.
   "exports": {
     "Family": { "type": "durable-object", "storage": "sqlite" },
     "FamilyCode": { "type": "durable-object", "storage": "sqlite" },
-    "RemoteGame": { "type": "durable-object", "storage": "sqlite" }
+    "RemoteGame": { "type": "durable-object", "storage": "sqlite" },
+    "Totals": { "type": "durable-object", "storage": "sqlite" }
   },
   "ratelimits": [
     { "name": "JOIN_LIMIT", "namespace_id": "1", "simple": { "limit": 10, "period": 60 } }

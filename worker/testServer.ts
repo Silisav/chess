@@ -26,6 +26,8 @@ export async function startServer() {
     });
   return {
     ask,
+    page: (path: string, authorization?: string) =>
+      harness.fetch(path, { headers: authorization ? { authorization } : {} }),
     create: async () => (await (await ask('POST', 'family')).json()) as Membership,
     join: async (code: string) =>
       (await (await ask('POST', 'family/join', undefined, { code })).json()) as Membership,
