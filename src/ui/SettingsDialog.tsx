@@ -1,6 +1,15 @@
 import { useState } from 'react';
 import { useI18n } from '../i18n';
-import { AIDS, BOARD_VIEWS, boardViewSetting, THEMES, themeSetting, useSetting } from '../settings';
+import {
+  AIDS,
+  BOARD_VIEWS,
+  boardViewSetting,
+  soundSetting,
+  THEMES,
+  themeSetting,
+  useSetting,
+} from '../settings';
+import { play } from '../sound';
 import { deleteProfile, type Profile, updateProfile, useFamilyLink } from '../store';
 import { AidToggle } from './AidToggle';
 import { AvatarChoice } from './AvatarChoice';
@@ -12,6 +21,7 @@ import { LanguageChoice } from './LanguageChoice';
 import { NameField } from './NameField';
 import { replaceWith } from './navigation';
 import { ParentsSection } from './ParentsSection';
+import { Toggle } from './Toggle';
 
 const SECTIONS = ['player', 'help', 'board', 'parents'] as const;
 type Section = (typeof SECTIONS)[number];
@@ -72,6 +82,15 @@ function BoardSection() {
         options={THEMES.map((value) => ({ value, label: t(`theme.${value}`) }))}
         value={useSetting(themeSetting)}
         onChange={themeSetting.set}
+      />
+      <Toggle
+        label={t('settings.sound')}
+        on={useSetting(soundSetting) === 'on'}
+        onChange={(on) => {
+          soundSetting.set(on ? 'on' : 'off');
+          // So that they know what they switched on.
+          play('move');
+        }}
       />
       <Choice
         label={t('settings.boardView')}

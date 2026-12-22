@@ -5,9 +5,8 @@ import { themeSetting, useSetting } from '../settings';
 export function OpponentPicture({ level }: { level: OpponentLevel }) {
   if (useSetting(themeSetting) === 'classic') {
     return (
-      <span className="opponent-number" aria-hidden="true">
-        {level}
-      </span>
+      // Drawn by the styles, so that it does not become part of a button's text.
+      <span className="opponent-number" data-level={level} aria-hidden="true" />
     );
   }
   return <img className="opponent-picture" src={OPPONENT_PICTURES[level]} alt="" />;

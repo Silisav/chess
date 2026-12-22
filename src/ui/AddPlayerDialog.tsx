@@ -4,9 +4,10 @@ import type { AvatarName } from '../profiles/avatars';
 import { AvatarChoice } from './AvatarChoice';
 import { Dialog } from './Dialog';
 import { NameField } from './NameField';
+import { useStart } from './useStart';
 
 interface AddPlayerDialogProps {
-  onAdd: (details: { name: string; avatar: AvatarName }) => void;
+  onAdd: (details: { name: string; avatar: AvatarName }) => Promise<void>;
   onClose: () => void;
 }
 
@@ -15,10 +16,11 @@ export function AddPlayerDialog({ onAdd, onClose }: AddPlayerDialogProps) {
   const [name, setName] = useState('');
   const [avatar, setAvatar] = useState<AvatarName>('fox');
   const trimmed = name.trim();
+  const { failed, start } = useStart(() => onAdd({ name: trimmed, avatar }));
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (trimmed) onAdd({ name: trimmed, avatar });
+    if (trimmed) start();
   }
 
   return (
@@ -27,6 +29,9 @@ export function AddPlayerDialog({ onAdd, onClose }: AddPlayerDialogProps) {
         <NameField value={name} onChange={setName} />
         <AvatarChoice value={avatar} onChange={setAvatar} />
         <div className="dialog-action">
+          <p className="form-problem" role="alert">
+            {failed && t('problem.notSaved')}
+          </p>
           <button type="submit" className="button-primary" disabled={!trimmed}>
             {t('profile.save')}
           </button>

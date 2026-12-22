@@ -3,6 +3,7 @@ import { type Profile, useProfiles } from '../store';
 import { GameLoader } from './GameLoader';
 import { HomeScreen } from './HomeScreen';
 import { replaceWith, usePlace } from './navigation';
+import { Opening } from './Problem';
 import { ProgressScreen } from './ProgressScreen';
 import { PuzzleLoader } from './PuzzleLoader';
 import { PuzzleThemesScreen } from './PuzzleThemesScreen';
@@ -34,7 +35,7 @@ export function App() {
     if (!place) replaceWith(only ? { profileId: only.id } : {});
   }, [profiles, place]);
 
-  if (!profiles || !place) return null;
+  if (!profiles || !place) return <Opening />;
   if (!profile) return <WhoScreen profiles={profiles} />;
   if (place.progress) return <ProgressScreen profile={profile} />;
   if (place.puzzles === 'themes') return <PuzzleThemesScreen profile={profile} />;

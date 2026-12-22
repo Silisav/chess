@@ -1,4 +1,4 @@
-import { liveQuery } from 'dexie';
+import Dexie, { liveQuery } from 'dexie';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { database, type FamilyLink, type Profile } from './database';
 import { listGames } from './games';
@@ -72,6 +72,9 @@ export const useGames = (profileId: string) =>
 /** One player's attempts at puzzles, oldest first. Undefined while loading. */
 export const useAttempts = (profileId: string) =>
   useLiveQuery(() => listAttempts(profileId), [profileId]);
+
+/** Whether something went wrong with what is saved, and not in the app itself. */
+export const isStorageError = (error: unknown) => error instanceof Dexie.DexieError;
 
 /** Asks the browser not to clear saved games when the device runs low on space. */
 export async function keepStorage() {

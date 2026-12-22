@@ -9,6 +9,7 @@ import { Choice } from './Choice';
 import { Dialog } from './Dialog';
 import { Icon } from './Icon';
 import { OpponentPicture } from './OpponentPicture';
+import { useStart } from './useStart';
 
 interface OpponentDialogProps {
   profileId: string;
@@ -28,7 +29,7 @@ export function OpponentDialog({ profileId, games, onStart, onClose }: OpponentD
   const unlocking = useAid('unlocking');
   const open = unlocking ? strongestOpen(games) : OPPONENT_LEVELS.length;
 
-  async function start() {
+  const { failed, start } = useStart(async () => {
     const players = { [color]: profileId, [opposite(color)]: null } as Record<Color, string | null>;
     const game = await createGame({
       startedBy: profileId,
@@ -37,7 +38,7 @@ export function OpponentDialog({ profileId, games, onStart, onClose }: OpponentD
       opponentLevel: level,
     });
     onStart(game.id);
-  }
+  });
 
   return (
     <Dialog title={t('opponent.choose')} onClose={onClose}>
@@ -93,7 +94,10 @@ export function OpponentDialog({ profileId, games, onStart, onClose }: OpponentD
         onChange={setColor}
       />
       <div className="dialog-action">
-        <button type="button" className="button-primary" onClick={() => void start()}>
+        <p className="form-problem" role="alert">
+          {failed && t('problem.notSaved')}
+        </p>
+        <button type="button" className="button-primary" onClick={start}>
           {t('newGame.start')}
         </button>
       </div>

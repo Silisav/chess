@@ -5,11 +5,12 @@ It is made for a young child who is learning, with a calm Classic look for every
 
 **Live:** <https://skaki.silisav.workers.dev>
 
-**Status:** phase 7. Play against eight computer opponents or two people on one device, and solve
+**Status:** all planned phases are done. Play against eight computer opponents or two people on one device, and solve
 2,800 puzzles that adapt to each player, by touch, mouse or keyboard. Hints, warnings and a review
 after each game help a learner, with stars and a progress page. The app installs and works offline,
 and keeps players, games and results on the device. A family can also share them between its devices,
-and play each other from different devices or different homes.
+and play each other from different devices or different homes. Sounds and small celebrations can be
+switched off for each player.
 
 ## Run it
 
@@ -141,6 +142,31 @@ Parents, behind a multiplication. Deleting a player is under Player and asks one
 - A win against the computer gives three stars and a puzzle one. Stars, days in a row, open opponents
   and the progress page are all worked out from the stored games and attempts.
 
+## Sounds and celebrations
+
+- Every sound is made in code (`src/sound/`), so there are no recordings to download or license. Each
+  player can switch them off in the settings, under Board. On an iPhone the silent switch should mute
+  them too.
+- A sound is only played for a move that is made, not when one is taken back or a game is opened.
+- The Playful look adds notes for a win and a solved puzzle, confetti and small bounces. The Classic
+  look only has quiet sounds for moves, captures, checks and the end of a game.
+- Nothing moves for someone who has asked their device for less motion.
+
+## Accessibility
+
+Everything works with a keyboard. On the board, the arrows move between the squares, and Enter picks
+up and puts down a piece. Moves, checks and results are read out. A new screen starts at its title,
+and when a button goes away the focus moves on to what comes next.
+
+`e2e/accessibility.spec.ts` checks every screen in both looks with axe-core (WCAG 2.2 AA), and plays a
+game with only a keyboard. That does not replace trying it with a real screen reader.
+
+## When something goes wrong
+
+An error anywhere shows a page with a button to open the app again, instead of an empty screen
+(`src/ui/Problem.tsx`). The same page appears when the device cannot open what is saved. When it cannot
+save a new player or game, such as when it is full, the window says so and stays open.
+
 ## Deployment
 
 The app is static files on Cloudflare Workers static assets, with a small server in `worker/` for
@@ -174,6 +200,7 @@ Versions as of December 2026. `package-lock.json` has the exact ones.
 | @vitejs/plugin-react                        | 6.3.1                   | MIT               | Build                    |
 | vitest                                      | 5.1.2                   | MIT               | Unit tests               |
 | @playwright/test                            | 1.66.1                  | Apache-2.0        | Browser tests            |
+| @axe-core/playwright                        | 4.14.1                  | MPL-2.0           | Accessibility tests      |
 | @biomejs/biome                              | 2.6.11                  | MIT OR Apache-2.0 | Lint and formatting      |
 | wrangler                                    | 4.176.2                 | MIT OR Apache-2.0 | Deployment               |
 | @types/node, @types/react, @types/react-dom | 24.19.5, 19.3.4, 19.3.0 | MIT               | Type definitions         |
@@ -200,6 +227,7 @@ drawings made for this app. The piece sets are listed in
 | `src/puzzles/`   | The puzzle packs, solving, ratings and choosing the next puzzle                    |
 | `src/i18n/`      | Languages, and moves and positions described in words                              |
 | `src/settings/`  | Choices remembered on the device                                                   |
+| `src/sound/`     | Makes the sounds, and decides which moves are heard                                |
 | `src/profiles/`  | The pictures players choose from                                                   |
 | `src/store/`     | Players, games and puzzle results, kept in IndexedDB                               |
 | `src/pwa/`       | Offline status, updates and installing                                             |

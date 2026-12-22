@@ -22,6 +22,7 @@ import { PlayerBar } from './PlayerBar';
 import { PromotionDialog } from './PromotionDialog';
 import { ReactionDialog } from './ReactionDialog';
 import { ResultDialog } from './ResultDialog';
+import { Screen } from './Screen';
 import { TopBar } from './TopBar';
 import { useBoardMoves } from './useBoardMoves';
 import { useResult } from './useResult';
@@ -171,7 +172,7 @@ export function RemoteGameScreen(props: RemoteGameScreenProps) {
   );
 
   return (
-    <main className="game" data-sending={draft?.sending ?? false}>
+    <Screen className="game" data-sending={draft?.sending ?? false}>
       <h1 className="visually-hidden">{t('app.title')}</h1>
       <TopBar profile={profile} onBack={onHome}>
         {/* It is not their turn until the move is sent. */}
@@ -301,11 +302,12 @@ export function RemoteGameScreen(props: RemoteGameScreenProps) {
           game={toGame(match)}
           otherGames={games}
           players={match}
+          side={side}
           onReview={reviewOn ? onReview : undefined}
           onNewGame={() => setOpen('newGame')}
           onClose={dismissResult}
         />
       )}
-    </main>
+    </Screen>
   );
 }

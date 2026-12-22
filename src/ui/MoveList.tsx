@@ -56,6 +56,7 @@ export function MoveList({ moves, current, marked }: MoveListProps) {
   return (
     // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling area must be reachable by keyboard
     <section ref={ref} className="moves" aria-label={t('moves.label')} tabIndex={0}>
+      {moves.length === 0 && <p className="moves-empty">{t('moves.empty')}</p>}
       <ol>
         {turns.map((turn, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: a turn is identified by its number

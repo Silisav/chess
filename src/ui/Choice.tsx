@@ -22,10 +22,10 @@ export function Choice<T extends string>({
   const labelId = useId();
   return (
     <fieldset className="choice" aria-labelledby={labelId}>
-      <h3 id={labelId}>
+      <p id={labelId} className="choice-label">
         {icon && <PieceIcon color={icon} piece="king" />}
         {label}
-      </h3>
+      </p>
       <div className="choice-options">
         {options.map((option) => (
           <button

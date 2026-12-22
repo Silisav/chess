@@ -14,6 +14,7 @@ import { PlayerBar } from './PlayerBar';
 import { PromotionDialog } from './PromotionDialog';
 import { findPlayers } from './players';
 import { ResultDialog } from './ResultDialog';
+import { Screen } from './Screen';
 import { TopBar } from './TopBar';
 import { UnfinishedDialog } from './UnfinishedDialog';
 import { useBoardMoves } from './useBoardMoves';
@@ -104,7 +105,7 @@ export function GameScreen(props: GameScreenProps) {
       : last && `${describeMove(t, last)}. ${describeStatus(t, state)}`);
 
   return (
-    <main className="game">
+    <Screen className="game">
       <h1 className="visually-hidden">{t('app.title')}</h1>
       <TopBar profile={profile} onBack={onHome}>
         <PlayerBar
@@ -239,11 +240,12 @@ export function GameScreen(props: GameScreenProps) {
           game={game}
           otherGames={games.filter(({ id }) => id !== game.id)}
           players={players}
+          side={computer ? opposite(computer) : undefined}
           onReview={reviewOn ? onReview : undefined}
           onNewGame={() => setOpen('newGame')}
           onClose={dismissResult}
         />
       )}
-    </main>
+    </Screen>
   );
 }

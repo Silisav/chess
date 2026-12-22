@@ -5,6 +5,7 @@ import { AVATARS } from '../profiles/avatars';
 import { createGame, type Profile } from '../store';
 import { Choice } from './Choice';
 import { Dialog } from './Dialog';
+import { useStart } from './useStart';
 
 /** Who plays each colour. An empty text is a guest. */
 type Players = Record<Color, string>;
@@ -44,14 +45,14 @@ export function NewGameDialog({
     }));
   }
 
-  async function start() {
+  const { failed, start } = useStart(async () => {
     const game = await createGame({
       startedBy: profile.id,
       whiteProfileId: players.white || null,
       blackProfileId: players.black || null,
     });
     onStart(game.id);
-  }
+  });
 
   const options = [
     ...profiles.map(({ id, name, avatar }) => ({ value: id, label: `${AVATARS[avatar]} ${name}` })),
@@ -71,7 +72,10 @@ export function NewGameDialog({
         />
       ))}
       <div className="dialog-action">
-        <button type="button" className="button-primary" onClick={() => void start()}>
+        <p className="form-problem" role="alert">
+          {failed && t('problem.notSaved')}
+        </p>
+        <button type="button" className="button-primary" onClick={start}>
           {t('newGame.start')}
         </button>
       </div>

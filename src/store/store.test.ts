@@ -32,7 +32,10 @@ afterEach(async () => {
 });
 
 const player = (name: string) =>
-  createProfile({ name, avatar: 'fox', theme: 'playful', boardView: 'fixed', ...AID_DEFAULTS }, db);
+  createProfile(
+    { name, avatar: 'fox', theme: 'playful', boardView: 'fixed', sound: 'on', ...AID_DEFAULTS },
+    db,
+  );
 
 async function playedGame(startedBy: string, white: string | null, black: string | null) {
   const game = await createGame({ startedBy, whiteProfileId: white, blackProfileId: black }, db);

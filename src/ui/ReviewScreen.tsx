@@ -10,6 +10,7 @@ import { MomentScreen } from './MomentScreen';
 import { MoveList } from './MoveList';
 import { PlayerBar } from './PlayerBar';
 import { findPlayers } from './players';
+import { Screen } from './Screen';
 import { TopBar } from './TopBar';
 import { useReview } from './useReview';
 
@@ -82,7 +83,7 @@ export function ReviewScreen({ game, session, profile, profiles, onClose }: Revi
   const firstUnsolved = moments.findIndex((each) => !solved.has(each.ply));
 
   return (
-    <main className="game" data-ply={ply} data-review={review.kind}>
+    <Screen className="game" data-ply={ply} data-review={review.kind}>
       <h1 className="visually-hidden">{t('review.title')}</h1>
       <TopBar profile={profile} onBack={onClose}>
         <PlayerBar color={opposite(color)} player={players[opposite(color)]} />
@@ -142,6 +143,6 @@ export function ReviewScreen({ game, session, profile, profiles, onClose }: Revi
       <p className="visually-hidden" aria-live="polite" data-testid="announcement">
         {last && describeMove(t, last)}
       </p>
-    </main>
+    </Screen>
   );
 }

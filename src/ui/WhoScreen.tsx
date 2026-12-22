@@ -11,6 +11,7 @@ import { Notices } from './Notices';
 import { goTo } from './navigation';
 import { ParentsSection } from './ParentsSection';
 import { currentPreferences } from './preferences';
+import { Screen } from './Screen';
 
 export function WhoScreen({ profiles }: { profiles: readonly Profile[] }) {
   const { t } = useI18n();
@@ -34,7 +35,7 @@ export function WhoScreen({ profiles }: { profiles: readonly Profile[] }) {
   }
 
   return (
-    <main className="page who">
+    <Screen className="page who">
       {!empty && (
         <header className="top-bar">
           <button type="button" className="icon-button" onClick={() => setParentsOpen(true)}>
@@ -78,9 +79,7 @@ export function WhoScreen({ profiles }: { profiles: readonly Profile[] }) {
         </Dialog>
       )}
       {joining && <JoinFamilyDialog onClose={() => setJoining(false)} />}
-      {adding && (
-        <AddPlayerDialog onAdd={(details) => void add(details)} onClose={() => setAdding(false)} />
-      )}
-    </main>
+      {adding && <AddPlayerDialog onAdd={add} onClose={() => setAdding(false)} />}
+    </Screen>
   );
 }

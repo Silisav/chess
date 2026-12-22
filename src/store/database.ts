@@ -9,6 +9,8 @@ import { AID_DEFAULTS, type Aid, type BoardView, type Switch, type Theme } from 
 export interface Preferences extends Record<Aid, Switch> {
   theme: Theme;
   boardView: BoardView;
+  /** Players from before there were sounds do not have this yet, and hear them. */
+  sound: Switch;
 }
 
 export interface Profile extends Preferences {

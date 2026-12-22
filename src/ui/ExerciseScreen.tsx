@@ -1,10 +1,13 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { Board, type BoardArrow } from '../board';
 import type { Color, GameSession, GameState, PromotionRole, Square } from '../game';
 import { useI18n } from '../i18n';
+import { play } from '../sound';
 import type { Profile } from '../store';
+import { Confetti } from './Confetti';
 import { Message } from './Message';
 import { PromotionDialog } from './PromotionDialog';
+import { Screen } from './Screen';
 import { TopBar } from './TopBar';
 import { useBoardMoves } from './useBoardMoves';
 
@@ -47,8 +50,12 @@ export function ExerciseScreen(props: ExerciseScreenProps) {
   const { session, state, color, phase, message, spoken } = props;
   const { t } = useI18n();
   const moves = useBoardMoves(session, props.onAnswer);
+  useEffect(() => {
+    if (phase === 'solved') play('right');
+    if (phase === 'wrong') play('wrong');
+  }, [phase]);
   return (
-    <main className="game" data-puzzle={props.id} data-phase={phase}>
+    <Screen className="game" data-puzzle={props.id} data-phase={phase}>
       <h1 className="visually-hidden">{props.title}</h1>
       <TopBar profile={props.profile} onBack={props.onBack}>
         <div className="player">
@@ -94,6 +101,7 @@ export function ExerciseScreen(props: ExerciseScreenProps) {
         {spoken && `${spoken}. `}
         {message}
       </p>
+      {phase === 'solved' && <Confetti />}
       {props.children}
       {moves.promoting && (
         <PromotionDialog
@@ -103,6 +111,6 @@ export function ExerciseScreen(props: ExerciseScreenProps) {
           onCancel={() => moves.finishPromotion()}
         />
       )}
-    </main>
+    </Screen>
   );
 }

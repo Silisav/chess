@@ -1,3 +1,8 @@
+/* Only gets the focus so that it is read out. */
+h1:focus {
+  outline: none;
+}
+
 /* The screens around the game. Unlike the game, these may scroll. */
 .page {
   display: flex;
@@ -729,4 +734,10 @@
   .reaction {
     animation: bounce 700ms ease-out;
   }
+}
+
+.problem {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
 }

@@ -2,6 +2,7 @@ import { useI18n } from '../i18n';
 import { PUZZLE_SETS, type PuzzleSet, puzzleRating } from '../puzzles';
 import { type Profile, useAttempts } from '../store';
 import { goBack, goTo } from './navigation';
+import { Screen } from './Screen';
 import { ThemePicture } from './ThemePicture';
 import { TopBar } from './TopBar';
 
@@ -13,7 +14,7 @@ export function PuzzleThemesScreen({ profile }: { profile: Profile }) {
     attempts?.filter((attempt) => attempt.solved && attempt.theme === set).length ?? 0;
 
   return (
-    <main className="page">
+    <Screen className="page">
       <TopBar profile={profile} onBack={() => goBack({ profileId: profile.id })}>
         <h1>{t('puzzles.title')}</h1>
       </TopBar>
@@ -36,6 +37,6 @@ export function PuzzleThemesScreen({ profile }: { profile: Profile }) {
           );
         })}
       </div>
-    </main>
+    </Screen>
   );
 }

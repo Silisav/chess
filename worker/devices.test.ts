@@ -53,7 +53,10 @@ async function family(size = 2) {
 }
 
 const player = (db: Database, name: string) =>
-  createProfile({ name, avatar: 'fox', theme: 'playful', boardView: 'fixed', ...AID_DEFAULTS }, db);
+  createProfile(
+    { name, avatar: 'fox', theme: 'playful', boardView: 'fixed', sound: 'on', ...AID_DEFAULTS },
+    db,
+  );
 
 async function play(db: Database, id: string, moves: string) {
   const session = GameSession.fromPgn((await getGame(id, db))?.pgn ?? '');

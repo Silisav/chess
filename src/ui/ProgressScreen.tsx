@@ -15,6 +15,7 @@ import { Avatar } from './Avatar';
 import { Icon } from './Icon';
 import { goBack, goTo } from './navigation';
 import { RatingChart } from './RatingChart';
+import { Screen } from './Screen';
 import { ThemePicture } from './ThemePicture';
 import { TopBar } from './TopBar';
 import './progress.css';
@@ -41,7 +42,7 @@ export function ProgressScreen({ profile }: { profile: Profile }) {
   const playedComputer = results.won + results.drawn + results.lost > 0;
 
   return (
-    <main className="page">
+    <Screen className="page">
       <TopBar profile={profile} onBack={() => goBack({ profileId: profile.id })}>
         <h1>
           <Avatar name={profile.avatar} /> {t('progress.title')}
@@ -134,6 +135,6 @@ export function ProgressScreen({ profile }: { profile: Profile }) {
           )}
         </details>
       )}
-    </main>
+    </Screen>
   );
 }

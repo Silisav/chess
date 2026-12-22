@@ -39,6 +39,9 @@ export const aidSettings: Record<Aid, Setting<Switch>> = {
 };
 export const useAid = (aid: Aid) => useSetting(aidSettings[aid]) === 'on';
 
+/** Moves, results and right answers can be heard. The Classic look has fewer and quieter sounds. */
+export const soundSetting = createSetting<Switch>('sound', ['on', 'off'], () => 'on');
+
 /** Call once before the first render. */
 export function initTheme() {
   const bar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');

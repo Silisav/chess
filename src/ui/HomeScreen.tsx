@@ -24,6 +24,7 @@ import { OpponentDialog } from './OpponentDialog';
 import { OpponentPicture } from './OpponentPicture';
 import { findPlayers } from './players';
 import { RobotPicture } from './RobotPicture';
+import { Screen } from './Screen';
 import { ThemePicture } from './ThemePicture';
 import { TopBar } from './TopBar';
 import { UnfinishedDialog } from './UnfinishedDialog';
@@ -94,7 +95,7 @@ export function HomeScreen({ profile, profiles }: { profile: Profile; profiles: 
   }
 
   return (
-    <main className="page home">
+    <Screen className="page home">
       <TopBar profile={profile} onBack={() => goBack({})} backLabel={t('home.switch')} />
       <h1 className="home-title">
         <Avatar name={profile.avatar} />
@@ -218,6 +219,6 @@ export function HomeScreen({ profile, profiles }: { profile: Profile; profiles: 
           {versus(deleting)}
         </ConfirmDialog>
       )}
-    </main>
+    </Screen>
   );
 }

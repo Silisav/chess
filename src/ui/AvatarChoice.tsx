@@ -10,7 +10,9 @@ export function AvatarChoice({ value, onChange }: AvatarChoiceProps) {
   const { t } = useI18n();
   return (
     <fieldset className="choice" aria-label={t('profile.avatar')}>
-      <h3>{t('profile.avatar')}</h3>
+      <p className="choice-label" aria-hidden="true">
+        {t('profile.avatar')}
+      </p>
       <div className="avatars">
         {AVATAR_NAMES.map((option) => (
           <button

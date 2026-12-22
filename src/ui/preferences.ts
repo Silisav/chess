@@ -1,10 +1,17 @@
-import { aidSettings, boardViewSetting, type Setting, themeSetting } from '../settings';
+import {
+  aidSettings,
+  boardViewSetting,
+  type Setting,
+  soundSetting,
+  themeSetting,
+} from '../settings';
 import { type Preferences, type Profile, updateProfile } from '../store';
 
 /** Every choice that belongs to a player. */
 const SETTINGS: { [Name in keyof Preferences]: Setting<Preferences[Name]> } = {
   theme: themeSetting,
   boardView: boardViewSetting,
+  sound: soundSetting,
   ...aidSettings,
 };
 

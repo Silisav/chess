@@ -7,8 +7,11 @@ export interface Setting<T extends string> {
   get: () => T;
   /** Changes it for whoever is playing, or for the device when nobody is. */
   set: (value: T) => void;
-  /** Follows a profile. `save` is called when the player changes the choice. */
-  follow: (value: T, save: (value: T) => void) => void;
+  /**
+   * Follows a profile, or starts from the default when it has no choice yet.
+   * `save` is called when the player changes the choice.
+   */
+  follow: (value: T | undefined, save: (value: T) => void) => void;
   /** Goes back to the device's own choice. */
   unfollow: () => void;
   subscribe: (listener: () => void) => () => void;
@@ -60,7 +63,7 @@ export function createSetting<T extends string>(
       notify();
     },
     follow(value, save) {
-      player = { value: allowed.includes(value) ? value : initial(), save };
+      player = { value: allowed.find((one) => one === value) ?? initial(), save };
       notify();
     },
     unfollow() {

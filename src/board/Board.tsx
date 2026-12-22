@@ -13,6 +13,7 @@ import {
 import type { Color, GameState, Square } from '../game';
 import { useI18n } from '../i18n';
 import { describeSquare } from '../i18n/describe';
+import { useMoveSounds } from '../sound';
 import '@lichess-org/chessground/assets/chessground.base.css';
 import './pieces/pieces.css';
 import './board.css';
@@ -99,6 +100,7 @@ export function Board(props: BoardProps) {
   const { state, orientation, facing, locked, revision, marked, attacked, arrow, onMove } = props;
   const { question, picked } = props;
   const { t } = useI18n();
+  useMoveSounds(state);
   const boardRef = useRef<HTMLDivElement>(null);
   const buttonsRef = useRef<HTMLFieldSetElement>(null);
   const apiRef = useRef<Api>(null);

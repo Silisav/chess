@@ -4,7 +4,9 @@ import { initLocale } from './i18n';
 import { initPwa } from './pwa';
 import { initRemote } from './remote';
 import { initTheme } from './settings';
+import { initSound } from './sound';
 import { App } from './ui/App';
+import { ProblemBoundary } from './ui/Problem';
 import './ui/theme.css';
 import './ui/game.css';
 import './ui/pages.css';
@@ -14,11 +16,14 @@ if (!root) throw new Error('Missing #root element');
 
 initLocale();
 initTheme();
+initSound();
 initPwa();
 initRemote();
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <ProblemBoundary>
+      <App />
+    </ProblemBoundary>
   </StrictMode>,
 );
