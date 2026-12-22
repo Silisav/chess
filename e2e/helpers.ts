@@ -1,4 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
+import { Chess } from 'chess.js';
 
 /** Opens the app with choices already saved on the device. English keeps the tests readable. */
 export async function openApp(page: Page, settings: Record<string, string> = {}, url = '/') {
@@ -159,4 +161,54 @@ export async function expectBoardInSync(page: Page) {
       }),
     )
     .toBe('in sync');
+}
+
+const PACKS = new URL('../src/puzzles/packs/', import.meta.url);
+
+/** Every puzzle in the app: its position and its moves, the opponent's first. */
+const puzzles = new Map(
+  readdirSync(PACKS).flatMap((file) =>
+    (JSON.parse(readFileSync(new URL(file, PACKS), 'utf8')) as [string, string, string][]).map(
+      ([id, fen, moves]) => [id, { fen, moves: moves.split(' ') }] as const,
+    ),
+  ),
+);
+
+/** Opens the puzzles of one theme from the home screen. */
+export async function startPuzzles(page: Page, theme: string) {
+  await button(page, 'Puzzles').click();
+  await page.getByRole('button', { name: theme }).click();
+  await expectPhase(page, 'play');
+}
+
+export const puzzleId = async (page: Page) =>
+  (await page.getByRole('main').getAttribute('data-puzzle')) ?? '';
+
+export const expectPhase = (page: Page, phase: string) =>
+  expect(page.getByRole('main')).toHaveAttribute('data-phase', phase);
+
+/** The puzzle on screen, with a wrong move for its first step. */
+export async function currentPuzzle(page: Page) {
+  const puzzle = puzzles.get(await puzzleId(page));
+  if (!puzzle) throw new Error('This puzzle is not in the packs');
+  const [setUp = '', ...solution] = puzzle.moves;
+  const chess = new Chess(puzzle.fen);
+  chess.move(setUp);
+  const wrong = chess
+    .moves({ verbose: true })
+    .find(({ lan, san, promotion }) => lan !== solution[0] && !promotion && !san.includes('#'));
+  if (!wrong) throw new Error('Every move is right');
+  return { solution, wrong: wrong.lan };
+}
+
+/** Finds every move of the puzzle on screen. */
+export async function solvePuzzle(page: Page, move: Mover) {
+  const { solution } = await currentPuzzle(page);
+  for (const [index, text] of solution.entries()) {
+    if (index % 2 === 1) continue;
+    await expectPhase(page, 'play');
+    await move(page, text.slice(0, 2), text.slice(2, 4));
+    if (text.length === 5) await button(page, 'queen').click();
+    await expectPhase(page, index === solution.length - 1 ? 'solved' : 'watch');
+  }
 }

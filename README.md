@@ -5,8 +5,9 @@ It is made for a young child who is learning, with a calm Classic look for every
 
 **Live:** <https://skaki.silisav.workers.dev>
 
-**Status:** phase 3. Play against eight computer opponents, or two people on one device, by touch,
-mouse or keyboard. The app installs and works offline, and keeps players and their games on the device.
+**Status:** phase 4. Play against eight computer opponents or two people on one device, and solve
+2,800 puzzles that adapt to each player, by touch, mouse or keyboard. The app installs and works
+offline, and keeps players, games and results on the device.
 
 ## Run it
 
@@ -20,6 +21,7 @@ Needs Node 24 or later.
 | `npx playwright install chromium webkit` | Download the test browsers (once)                                |
 | `npm run test:e2e`                       | Browser tests at four screen sizes, against the build in `dist/` |
 | `npm run ladder`                         | Play the computer levels against each other, about a minute      |
+| `npm run puzzles`                        | Make the puzzle packs again from the Lichess database            |
 | `npm run format`                         | Fix formatting and import order                                  |
 
 ## Languages
@@ -58,6 +60,19 @@ To update the engine, copy the "lite single" files from the `stockfish` npm pack
 version and checksums in `public/engine/NOTICE.txt`. It is not an npm dependency, because the
 package is over 200 MB.
 
+## Puzzles
+
+`npm run puzzles` reads part of the [Lichess puzzle database](https://database.lichess.org/#puzzles)
+(CC0, about 150 MB downloaded, none of it kept) and writes seven packs of 400 to `src/puzzles/packs/`.
+It keeps well-liked puzzles of one or two moves with a single clear idea, spread evenly over ratings
+from 400 to 1600. The packs are in the repository, so this is only needed to change the selection.
+
+- Everyone starts at a rating of 600. It rises when a puzzle is solved without a wrong move, and falls
+  otherwise. Only the attempts are stored, and the rating is worked out from them.
+- The next puzzle is slightly easier than the player's rating. None repeats until all the others in
+  that theme have been tried.
+- After a wrong move, Stockfish shows a reply, and then the player can try again.
+
 ## Deployment
 
 The app is a static site on Cloudflare Workers static assets, configured in `wrangler.jsonc`.
@@ -92,7 +107,8 @@ Versions as of December 2026. `package-lock.json` has the exact ones.
 | wrangler                                    | 4.176.2                 | MIT OR Apache-2.0 | Deployment               |
 | @types/node, @types/react, @types/react-dom | 24.19.5, 19.3.4, 19.3.0 | MIT               | Type definitions         |
 
-The app downloads about 2.5 MB in total, of which the engine is 1.9 MB.
+The app downloads about 2.7 MB in total, of which the engine is 1.9 MB and the puzzles 0.3 MB.
+The puzzles come from the Lichess puzzle database, which is in the public domain (CC0).
 
 The build writes the full licence text of everything shipped to `/licences.txt`, linked from the
 settings screen, which also links to the engine's licence and source. The opponents are original
@@ -101,20 +117,21 @@ drawings made for this app. The piece sets are listed in
 
 ## Code layout
 
-| Folder           | What it does                                                                     |
-| ---------------- | -------------------------------------------------------------------------------- |
-| `src/game/`      | The rules. Wraps `chess.js`; nothing else imports it                             |
-| `src/board/`     | The board and pieces. Wraps Chessground and adds keyboard and screen-reader play |
-| `src/engine/`    | Runs Stockfish and chooses a move for each level                                 |
-| `src/opponents/` | The eight opponents: names and drawings                                          |
-| `public/engine/` | The Stockfish files, unchanged                                                   |
-| `src/i18n/`      | Languages, and moves and positions described in words                            |
-| `src/settings/`  | Choices remembered on the device                                                 |
-| `src/profiles/`  | The pictures players choose from                                                 |
-| `src/store/`     | Players and games, kept in IndexedDB on the device                               |
-| `src/pwa/`       | Offline status, updates and installing                                           |
-| `scripts/`       | Draws the app icons (`node scripts/icons.ts`) and measures the computer levels   |
-| `src/ui/`        | Screens, dialogs and the two themes                                              |
+| Folder           | What it does                                                                       |
+| ---------------- | ---------------------------------------------------------------------------------- |
+| `src/game/`      | The rules. Wraps `chess.js`; nothing else imports it                               |
+| `src/board/`     | The board and pieces. Wraps Chessground and adds keyboard and screen-reader play   |
+| `src/engine/`    | Runs Stockfish and chooses a move for each level                                   |
+| `src/opponents/` | The eight opponents: names and drawings                                            |
+| `public/engine/` | The Stockfish files, unchanged                                                     |
+| `src/puzzles/`   | The puzzle packs, solving, ratings and choosing the next puzzle                    |
+| `src/i18n/`      | Languages, and moves and positions described in words                              |
+| `src/settings/`  | Choices remembered on the device                                                   |
+| `src/profiles/`  | The pictures players choose from                                                   |
+| `src/store/`     | Players, games and puzzle results, kept in IndexedDB                               |
+| `src/pwa/`       | Offline status, updates and installing                                             |
+| `scripts/`       | Draws the app icons (`node scripts/icons.ts`), measures levels, makes puzzle packs |
+| `src/ui/`        | Screens, dialogs and the two themes                                                |
 
 ## Licence
 

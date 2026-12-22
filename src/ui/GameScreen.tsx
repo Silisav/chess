@@ -1,13 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Board, PieceIcon } from '../board';
-import {
-  type Color,
-  type GameSession,
-  type GameState,
-  opposite,
-  type PromotionRole,
-  type Square,
-} from '../game';
+import { type Color, type GameSession, type GameState, opposite } from '../game';
 import { useI18n } from '../i18n';
 import { describeMove, describeStatus } from '../i18n/describe';
 import { boardViewSetting, useSetting } from '../settings';
@@ -21,6 +14,7 @@ import { PlayerBar } from './PlayerBar';
 import { PromotionDialog } from './PromotionDialog';
 import { findPlayers } from './players';
 import { SettingsDialog } from './SettingsDialog';
+import { useBoardMoves } from './useBoardMoves';
 import { useComputerPlayer } from './useComputerPlayer';
 
 /** Leaves time to see the move before the board turns or the result covers it. */
@@ -77,8 +71,7 @@ export function GameScreen(props: GameScreenProps) {
   });
   const games = useGames(profile.id) ?? [];
   const [resultVisible, dismissResult] = useResult(state);
-  const [promotion, setPromotion] = useState<{ from: Square; to: Square }>();
-  const [revision, setRevision] = useState(0);
+  const moves = useBoardMoves(session, (...move) => session.move(...move));
   const [open, setOpen] = useState<'newGame' | 'settings'>();
   const close = () => setOpen(undefined);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -102,17 +95,6 @@ export function GameScreen(props: GameScreenProps) {
     while (session.getState().turn === computer);
   }
 
-  function play(from: Square, to: Square) {
-    if (session.needsPromotion(from, to)) setPromotion({ from, to });
-    else if (!session.move(from, to)) setRevision((value) => value + 1);
-  }
-
-  function finishPromotion(role?: PromotionRole) {
-    if (promotion && role) session.move(promotion.from, promotion.to, role);
-    else setRevision((value) => value + 1);
-    setPromotion(undefined);
-  }
-
   const last = state.moves.at(-1);
   const { status } = state;
 
@@ -130,8 +112,8 @@ export function GameScreen(props: GameScreenProps) {
         orientation={orientation}
         facing={facing}
         locked={state.turn === computer}
-        revision={revision}
-        onMove={play}
+        revision={moves.revision}
+        onMove={moves.onMove}
       />
       <PlayerBar color={orientation} player={players[orientation]} state={state} />
       <MoveList moves={state.moves} />
@@ -163,12 +145,12 @@ export function GameScreen(props: GameScreenProps) {
         </p>
       )}
 
-      {promotion && (
+      {moves.promoting && (
         <PromotionDialog
           color={state.turn}
           upsideDown={facing && state.turn === 'black'}
-          onChoose={finishPromotion}
-          onCancel={() => finishPromotion()}
+          onChoose={moves.finishPromotion}
+          onCancel={() => moves.finishPromotion()}
         />
       )}
       {opponent.failed && (

@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!package-lock.json", "!**/*.svg", "!public/engine"]
+    "includes": ["**", "!package-lock.json", "!**/*.svg", "!public/engine", "!src/puzzles/packs"]
   },
   "formatter": {
     "indentStyle": "space",

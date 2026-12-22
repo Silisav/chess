@@ -70,6 +70,13 @@ export function HomeScreen({ profile, profiles }: { profile: Profile; profiles: 
       <button type="button" className="button-large" onClick={() => setOpen('together')}>
         <strong>{t('home.together')}</strong>
       </button>
+      <button
+        type="button"
+        className="button-large"
+        onClick={() => goTo({ profileId: profile.id, puzzles: 'themes' })}
+      >
+        <strong>{t('puzzles.title')}</strong>
+      </button>
       {others.length > 0 && (
         <section className="saved-games" aria-label={t('home.games')}>
           <h2>{t('home.games')}</h2>

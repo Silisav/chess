@@ -1,9 +1,12 @@
 import 'fake-indexeddb/auto';
+import Dexie from 'dexie';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameSession } from '../game';
+import type { Puzzle } from '../puzzles';
 import { Database } from './database';
 import { computerColor, countWins, createGame, getGame, listGames, saveGame } from './games';
 import { createProfile, deleteProfile, listProfiles, updateProfile } from './profiles';
+import { createAttempt, listAttempts, saveAttempt } from './puzzles';
 
 let db: Database;
 let now: number;
@@ -131,4 +134,53 @@ describe('games', () => {
   it('report an error rather than losing moves silently', async () => {
     await expect(saveGame('missing', new GameSession(), db)).rejects.toThrow();
   });
+});
+
+describe('puzzle attempts', () => {
+  const puzzle: Puzzle = { id: 'abc', theme: 'fork', fen: '', moves: [], rating: 700 };
+
+  it('are listed for their own player, oldest first', async () => {
+    const [anna, leo] = [await player('Anna'), await player('Leo')];
+    const later = { ...createAttempt(anna.id, puzzle), attemptedAt: 2 };
+    const earlier = { ...createAttempt(anna.id, puzzle), attemptedAt: 1 };
+    for (const attempt of [later, earlier, createAttempt(leo.id, puzzle)]) {
+      await saveAttempt(attempt, db);
+    }
+    expect(await listAttempts(anna.id, db)).toEqual([earlier, later]);
+  });
+
+  it('are updated, not repeated, when a puzzle is solved after a mistake', async () => {
+    const attempt = { ...createAttempt('anna', puzzle), mistakes: 1 };
+    await saveAttempt(attempt, db);
+    await saveAttempt({ ...attempt, solved: true }, db);
+    expect(await listAttempts('anna', db)).toEqual([{ ...attempt, solved: true }]);
+  });
+
+  it('go when their player is deleted', async () => {
+    const [anna, leo] = [await player('Anna'), await player('Leo')];
+    await saveAttempt(createAttempt(anna.id, puzzle), db);
+    await saveAttempt(createAttempt(leo.id, puzzle), db);
+    await deleteProfile(anna.id, db);
+    expect(await listAttempts(anna.id, db)).toEqual([]);
+    expect(await listAttempts(leo.id, db)).toHaveLength(1);
+  });
+});
+
+it('keeps players and games when the app is updated from before puzzles', async () => {
+  const name = crypto.randomUUID();
+  const old = new Dexie(name);
+  old.version(1).stores({ profiles: 'id, createdAt', games: 'id, *profileIds' });
+  await old.table('profiles').add({ id: 'anna', name: 'Anna', createdAt: 1 });
+  await old.table('games').add({ id: 'game', profileIds: ['anna'], moveCount: 3, updatedAt: 1 });
+  old.close();
+
+  const updated = new Database(name);
+  expect(await listProfiles(updated)).toMatchObject([{ name: 'Anna' }]);
+  expect(await listGames('anna', updated)).toMatchObject([{ id: 'game', moveCount: 3 }]);
+  await saveAttempt(
+    createAttempt('anna', { id: 'a', theme: 'pin', fen: '', moves: [], rating: 1 }),
+    updated,
+  );
+  expect(await listAttempts('anna', updated)).toHaveLength(1);
+  await updated.delete();
 });

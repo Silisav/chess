@@ -9,6 +9,7 @@ const PATHS = {
   share: 'M14 17V4M9 8l5-5 5 5M9 12H6v12h16V12h-3',
   addToHome:
     'M8 4h12a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4ZM14 9v10M9 14h10',
+  themes: 'M5 5h7v7H5ZM16 5h7v7h-7ZM5 16h7v7H5ZM16 16h7v7h-7Z',
   settings: 'M4 8h9M19 8h5M4 20h5M15 20h9M16 5v6M12 17v6',
 } as const;
 

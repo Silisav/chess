@@ -21,11 +21,13 @@ export const listProfiles = (db: Database = database) => db.profiles.orderBy('cr
 
 /**
  * Removes a player. Games they shared with another player stay in that player's list,
- * with a guest in the empty place. Games nobody else was part of are removed too.
+ * with a guest in the empty place. Games nobody else was part of are removed too,
+ * and so are the player's puzzle attempts.
  */
 export async function deleteProfile(id: string, db: Database = database) {
-  await db.transaction('rw', db.profiles, db.games, async () => {
+  await db.transaction('rw', db.profiles, db.games, db.puzzleAttempts, async () => {
     await db.profiles.delete(id);
+    await db.puzzleAttempts.where('profileId').equals(id).delete();
     const games = await db.games.where('profileIds').equals(id).toArray();
     for (const game of games) {
       const profileIds = game.profileIds.filter((other) => other !== id);

@@ -8,12 +8,15 @@ import {
   addPlayer,
   button,
   expectBoardInSync,
+  expectPhase,
   moveCount,
   openApp,
   playMoves,
+  solvePuzzle,
   square,
   startComputerGame,
   startGame,
+  startPuzzles,
   tapMove,
 } from './helpers';
 
@@ -160,6 +163,31 @@ test('plays the computer after losing the connection on the very first visit', a
   await expect.poll(() => moveCount(page)).toBe(1);
   await playMoves(page, 'a7a6', tapMove);
   await expect.poll(() => moveCount(page)).toBe(3);
+});
+
+test('solves puzzles after losing the connection on the very first visit', async ({ page }) => {
+  await openApp(page, {}, site.url);
+  await addPlayer(page, 'Anna');
+  await expectReadyOffline(page);
+  await site.switchOff();
+  // No theme has been opened yet, so every pack has to come from the device.
+  for (const theme of [
+    'Mate in 1',
+    'Mate in 2',
+    'Back-rank mate',
+    'Fork',
+    'Hanging piece',
+    'Pin',
+    'Skewer',
+  ]) {
+    await startPuzzles(page, theme);
+    await page.goBack();
+    await page.goBack();
+  }
+  await startPuzzles(page, 'A bit of everything');
+  await solvePuzzle(page, tapMove);
+  await button(page, 'Next puzzle').click();
+  await expectPhase(page, 'play');
 });
 
 test('offers an update between games, never during one', async ({ page }) => {

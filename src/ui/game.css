@@ -368,6 +368,65 @@
   color: var(--color-accent);
 }
 
+.puzzle .theme-picture {
+  width: 40px;
+  height: 40px;
+}
+
+.puzzle-gain {
+  color: #17683a;
+}
+
+.puzzle-message {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.puzzle-message strong {
+  margin-left: auto;
+  padding-inline: 0.5rem;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+[data-phase="play"] .puzzle-message {
+  background: var(--color-active);
+}
+
+[data-phase="wrong"] .puzzle-message {
+  background: #fbdcd9;
+  color: #8f0b10;
+}
+
+[data-phase="solved"] .puzzle-message {
+  background: #cdeed6;
+  color: #11502c;
+}
+
+/* One button in one place, whatever the next step is. */
+.puzzle-next {
+  display: grid;
+  grid-area: moves;
+  align-content: center;
+}
+
+.puzzle-next button {
+  min-height: 56px;
+}
+
+@media (min-aspect-ratio: 1 / 1) {
+  .puzzle-next {
+    align-content: end;
+    margin-block: 4px 16px;
+  }
+}
+
+@media (max-width: 480px) and (max-aspect-ratio: 1 / 1) {
+  .puzzle-next {
+    margin-inline: 0.5rem;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   [data-theme="playful"] .result .piece-icon {
     animation: bounce 700ms ease-out 2;

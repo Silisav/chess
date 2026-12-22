@@ -1,12 +1,16 @@
 import { useSyncExternalStore } from 'react';
+import type { PuzzleSet } from '../puzzles';
 
 /**
- * Where the player is: choosing who plays (nothing set), at home (a profile), or in a game.
+ * Where the player is: choosing who plays (nothing set), at home (a profile), in a game,
+ * or at the puzzles.
  * It lives in the browser history, so the Back button works and a reload stays in place.
  */
 export interface Place {
   profileId?: string;
   gameId?: string;
+  /** The list of themes, or puzzles from one of them. */
+  puzzles?: 'themes' | PuzzleSet;
 }
 
 interface Entry extends Place {

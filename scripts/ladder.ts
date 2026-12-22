@@ -37,7 +37,7 @@ type Player = (moves: readonly string[]) => Promise<string | undefined>;
 const levelPlayer = (engine: Engine, level: number): Player => {
   const strength = LEVELS[level - 1];
   if (!strength) throw new Error(`No level ${level}`);
-  return async (moves) => chooseMove(await engine.candidates(moves, strength.depth), strength);
+  return async (moves) => chooseMove(await engine.candidates({ moves }, strength.depth), strength);
 };
 
 /** Stockfish limited to a rating. It needs its own process, as it cannot score every move. */

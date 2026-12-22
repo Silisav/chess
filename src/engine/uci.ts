@@ -5,6 +5,12 @@ export interface Candidate {
   score: number;
 }
 
+/** A position: the moves played, from the usual start or from another one. */
+export interface EnginePosition {
+  fen?: string;
+  moves?: readonly string[];
+}
+
 /** Anything that takes the engine's text commands and gives back its lines. */
 export interface EnginePort {
   send: (command: string) => void;
@@ -50,16 +56,21 @@ export class Engine {
   }
 
   /**
-   * Scores every legal move after `moves` have been played from the start. Cancelling
-   * frees the engine for the next question and gives whatever it had found.
+   * Scores every legal move in a position. Cancelling frees the engine for the next
+   * question and gives whatever it had found.
    */
-  candidates(moves: readonly string[], depth: number, signal?: AbortSignal): Promise<Candidate[]> {
+  candidates(
+    { fen, moves = [] }: EnginePosition,
+    depth: number,
+    signal?: AbortSignal,
+  ): Promise<Candidate[]> {
     const answer = this.#queue.then(async () => {
       if (signal?.aborted) return [];
       const found = new Map<string, Candidate>();
       const stop = () => this.#port.send('stop');
       signal?.addEventListener('abort', stop);
-      const position = moves.length > 0 ? `startpos moves ${moves.join(' ')}` : 'startpos';
+      const start = fen ? `fen ${fen}` : 'startpos';
+      const position = moves.length > 0 ? `${start} moves ${moves.join(' ')}` : start;
       await this.#ask(
         [`position ${position}`, `go depth ${depth} movetime ${LONGEST_SEARCH_MS}`],
         'bestmove',

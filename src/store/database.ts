@@ -2,6 +2,7 @@ import Dexie, { type EntityTable } from 'dexie';
 import type { GameResult } from '../game';
 import type { Locale } from '../i18n';
 import type { AvatarName } from '../profiles/avatars';
+import type { PuzzleTheme } from '../puzzles';
 import type { BoardView, Theme } from '../settings';
 
 /** What each player likes. It follows them, not the device. */
@@ -38,6 +39,19 @@ export interface SavedGame {
   finishedAt: number | null;
 }
 
+/** One player's go at one puzzle. Ratings and totals are worked out from these. */
+export interface PuzzleAttempt {
+  id: string;
+  profileId: string;
+  puzzleId: string;
+  theme: PuzzleTheme;
+  puzzleRating: number;
+  /** Whether the player found the whole solution, even after mistakes. */
+  solved: boolean;
+  mistakes: number;
+  attemptedAt: number;
+}
+
 /**
  * Everything is kept on the device. Ids are random and unique everywhere, so games made
  * offline on two devices can later be combined without one replacing the other.
@@ -45,6 +59,7 @@ export interface SavedGame {
 export class Database extends Dexie {
   profiles!: EntityTable<Profile, 'id'>;
   games!: EntityTable<SavedGame, 'id'>;
+  puzzleAttempts!: EntityTable<PuzzleAttempt, 'id'>;
 
   constructor(name = 'chess') {
     super(name);
@@ -53,6 +68,7 @@ export class Database extends Dexie {
       profiles: 'id, createdAt',
       games: 'id, *profileIds',
     });
+    this.version(2).stores({ puzzleAttempts: 'id, profileId' });
   }
 }
 

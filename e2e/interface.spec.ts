@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import {
   addPlayer,
   button,
+  expectPhase,
   openApp,
   openGame,
   playMoves,
@@ -112,6 +113,55 @@ test('fits the player and home screens in every language', async ({ page }) => {
       await expectPageFits(page);
     }
     await page.keyboard.press('Escape');
+  }
+});
+
+test('fits the puzzle screens in every language and look', async ({ page }) => {
+  await openApp(page);
+  await addPlayer(page, 'Anna');
+  await button(page, 'Puzzles').click();
+  for (const { name } of languages) {
+    await page.locator('.actions button').nth(1).tap();
+    await button(page, name).tap();
+    await page.keyboard.press('Escape');
+    await expectPageFits(page);
+    // The longest names.
+    for (const theme of [2, 4]) {
+      await page.locator('.themes button').nth(theme).tap();
+      await expectPhase(page, 'play');
+      const problems = await page.evaluate(() => {
+        const found: string[] = [];
+        const root = document.documentElement;
+        if (root.scrollWidth > root.clientWidth || root.scrollHeight > root.clientHeight) {
+          found.push('the page scrolls');
+        }
+        const parts = [...document.querySelectorAll('.player, .board, .puzzle-next, .actions')].map(
+          (element) => ({ name: element.className, box: element.getBoundingClientRect() }),
+        );
+        if (parts.length !== 5) found.push(`expected 5 parts, found ${parts.length}`);
+        for (const [index, { name, box }] of parts.entries()) {
+          if (box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight) {
+            found.push(`${name} is off screen`);
+          }
+          for (const { name: other, box: o } of parts.slice(index + 1)) {
+            const apart =
+              box.right <= o.left ||
+              o.right <= box.left ||
+              box.bottom <= o.top ||
+              o.bottom <= box.top;
+            if (!apart) found.push(`${name} overlaps ${other}`);
+          }
+        }
+        for (const item of document.querySelectorAll<HTMLElement>(
+          '.puzzle-next button, .puzzle-message',
+        )) {
+          if (item.scrollWidth > item.clientWidth) found.push(`${item.textContent} is cut off`);
+        }
+        return found;
+      });
+      expect(problems).toEqual([]);
+      await page.goBack();
+    }
   }
 });
 

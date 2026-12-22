@@ -5,6 +5,8 @@ import { type Profile, updateProfile, useProfiles } from '../store';
 import { GameLoader } from './GameLoader';
 import { HomeScreen } from './HomeScreen';
 import { replaceWith, usePlace } from './navigation';
+import { PuzzleLoader } from './PuzzleLoader';
+import { PuzzleThemesScreen } from './PuzzleThemesScreen';
 import { WhoScreen } from './WhoScreen';
 
 /** Uses the player's own language, look and board while they are playing. */
@@ -44,6 +46,8 @@ export function App() {
 
   if (!profiles || !place) return null;
   if (!profile) return <WhoScreen profiles={profiles} />;
+  if (place.puzzles === 'themes') return <PuzzleThemesScreen profile={profile} />;
+  if (place.puzzles) return <PuzzleLoader set={place.puzzles} profile={profile} />;
   if (!place.gameId) return <HomeScreen profile={profile} profiles={profiles} />;
   return <GameLoader key={place.gameId} id={place.gameId} profile={profile} profiles={profiles} />;
 }

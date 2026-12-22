@@ -96,7 +96,7 @@ describe('Engine', () => {
   it('keeps the deepest opinion of every move', async () => {
     const { engine, sent, reply } = setUp();
     await engine.ready();
-    const answer = engine.candidates(['e2e4'], 2);
+    const answer = engine.candidates({ moves: ['e2e4'] }, 2);
     await Promise.resolve();
     expect(sent).toContain('position startpos moves e2e4');
     reply('info depth 1 multipv 1 score cp 10 pv e7e5');
@@ -109,12 +109,23 @@ describe('Engine', () => {
     ]);
   });
 
+  it('can start from any position', async () => {
+    const { engine, sent, reply } = setUp();
+    await engine.ready();
+    const fen = '7k/8/8/8/8/8/8/R5K1 w - - 0 1';
+    const answer = engine.candidates({ fen }, 2);
+    await Promise.resolve();
+    expect(sent).toContain(`position fen ${fen}`);
+    reply('bestmove a1a8');
+    await answer;
+  });
+
   it('asks one question at a time and skips a cancelled one', async () => {
     const { engine, sent, reply } = setUp();
     await engine.ready();
     const cancel = new AbortController();
-    const first = engine.candidates([], 1, cancel.signal);
-    const second = engine.candidates(['d2d4'], 1, cancel.signal);
+    const first = engine.candidates({}, 1, cancel.signal);
+    const second = engine.candidates({ moves: ['d2d4'] }, 1, cancel.signal);
     await Promise.resolve();
     cancel.abort();
     expect(sent.at(-1)).toBe('stop');

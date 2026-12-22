@@ -1,5 +1,5 @@
 import { chooseMove, LEVELS } from './levels';
-import { Engine } from './uci';
+import { type Candidate, Engine, type EnginePosition } from './uci';
 
 /** Its `.wasm` file must be next to it. See `public/engine/NOTICE.txt`. */
 const ENGINE_URL = '/engine/stockfish-19-lite-single.js';
@@ -37,29 +37,23 @@ export function startEngine(): Running {
   return running;
 }
 
-/**
- * The move that a computer opponent plays after `moves`. Undefined when cancelled. If the
- * engine fails, the next call starts a new one.
- */
-export async function findComputerMove(
-  moves: readonly string[],
-  level: number,
+/** Asks the engine about a position. If it fails, the next question starts a new one. */
+async function ask(
+  position: EnginePosition,
+  depth: number,
   signal: AbortSignal,
-): Promise<string | undefined> {
-  const strength = LEVELS[level - 1];
-  if (!strength) throw new Error(`There is no level ${level}`);
+): Promise<Candidate[]> {
   const current = startEngine();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const tooLong = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error('The engine did not answer')), GIVE_UP_MS);
   });
   try {
-    const candidates = await Promise.race([
-      current.engine.candidates(moves, strength.depth, signal),
+    return await Promise.race([
+      current.engine.candidates(position, depth, signal),
       current.failure,
       tooLong,
     ]);
-    return signal.aborted ? undefined : chooseMove(candidates, strength);
   } catch (error) {
     current.stop();
     if (running === current) running = undefined;
@@ -67,4 +61,26 @@ export async function findComputerMove(
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** The move that a computer opponent plays after `moves`. Undefined when cancelled. */
+export async function findComputerMove(
+  moves: readonly string[],
+  level: number,
+  signal: AbortSignal,
+): Promise<string | undefined> {
+  const strength = LEVELS[level - 1];
+  if (!strength) throw new Error(`There is no level ${level}`);
+  const candidates = await ask({ moves }, strength.depth, signal);
+  return signal.aborted ? undefined : chooseMove(candidates, strength);
+}
+
+/** Deep enough to punish a mistake in a puzzle, and still quick on a phone. */
+const REPLY_DEPTH = 8;
+
+/** The best move in a position. Undefined when cancelled, or if there is no move. */
+export async function findBestMove(fen: string, signal: AbortSignal): Promise<string | undefined> {
+  const candidates = await ask({ fen }, REPLY_DEPTH, signal);
+  if (signal.aborted) return undefined;
+  return candidates.sort((a, b) => b.score - a.score)[0]?.move;
 }

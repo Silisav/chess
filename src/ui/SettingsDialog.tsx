@@ -35,6 +35,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
         <p>{t('about.board')}</p>
         <p>{t('about.pieces')}</p>
         <p>{t('about.engine')}</p>
+        <p>{t('about.puzzles')}</p>
         <p>
           <a href="https://github.com/Silisav/chess">{t('about.source')}</a>
           {' · '}
