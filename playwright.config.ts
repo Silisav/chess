@@ -19,6 +19,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  // Ends before GitHub stops the job, so that it still says which test took too long.
+  globalTimeout: process.env.CI ? 8 * 60_000 : 0,
   // On GitHub, also show each failure on the run's summary page.
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
   ...(process.env.CI && { workers: '100%' }),

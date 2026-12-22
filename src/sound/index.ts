@@ -38,6 +38,10 @@ function restLater(speaker: AudioContext) {
 /** Call once at the start. */
 export function initSound() {
   for (const type of ['pointerup', 'keydown']) addEventListener(type, wake, { capture: true });
+  // In the background no timer may run, so this cannot wait for the pause.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) context?.suspend().catch(() => {});
+  });
 }
 
 /** Plays a sound, unless the player has switched them off. */

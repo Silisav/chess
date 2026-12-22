@@ -2,7 +2,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 import { Chess } from 'chess.js';
 
-/** Opens the app with choices already saved on the device. English keeps the tests readable. */
+/**
+ * Opens the app with choices already saved on the device. English keeps the tests readable.
+ * Sounds are off, because GitHub's machines have no speaker. Tests about sounds switch them on.
+ */
 export async function openApp(page: Page, settings: Record<string, string> = {}, url = '/') {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(
@@ -12,7 +15,7 @@ export async function openApp(page: Page, settings: Record<string, string> = {},
         if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
       }
     },
-    { locale: 'en', ...settings },
+    { locale: 'en', sound: 'off', ...settings },
   );
   await page.goto(url);
 }

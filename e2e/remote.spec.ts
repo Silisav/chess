@@ -153,7 +153,7 @@ test('goes on days later, also when the app was closed', async ({ page, browser 
   await button(page, 'Back').click();
   await expect(page.getByRole('button', { name: 'Waiting for Leo' })).toBeVisible();
   await tablet.goto(url);
-  await button(tablet, 'Leo').click();
+  await button(tablet, 'Leo your turn').click();
   await turn(tablet).click();
   await expect.poll(() => moveCount(tablet)).toBe(1);
   await tablet.context().close();

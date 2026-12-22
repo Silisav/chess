@@ -33,7 +33,7 @@ const listenLonger = (page: Page) => page.waitForTimeout(500);
 
 test('lets a move be heard, but not taking it back', async ({ page }) => {
   const heard = await listen(page);
-  await openGame(page);
+  await openGame(page, { sound: 'on' });
   await listenLonger(page);
   expect(await heard()).toBe(0);
   await playMoves(page, 'e2e4', tapMove);
@@ -46,7 +46,7 @@ test('lets a move be heard, but not taking it back', async ({ page }) => {
 
 test('remembers for each player whether they want sounds', async ({ page }) => {
   const heard = await listen(page);
-  await openGame(page);
+  await openGame(page, { sound: 'on' });
   await openSettings(page, 'Board');
   const sounds = page.getByRole('switch', { name: 'Sounds' });
   await expect(sounds).toBeChecked();
@@ -99,8 +99,11 @@ test('celebrates a win against the computer, but not a loss', async ({ page }) =
   await page.keyboard.press('Escape');
   await button(page, 'Back').click();
 
-  // The strongest opponent does not miss a mate in one.
   await saveComputerGame(page, '1. f3 e5', { level: 8 });
+  // Even the strongest opponent is careless now and then, but not with these dice.
+  await page.evaluate(() => {
+    Math.random = () => 0.5;
+  });
   await page.locator('.home-continue').click();
   await tapMove(page, 'g2', 'g4');
   const warning = button(page, 'Play it anyway');
