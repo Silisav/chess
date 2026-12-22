@@ -768,6 +768,13 @@
     font-size: 1rem;
   }
 
+  /* It was on the button that led here. The longest names need its place. */
+  .top-bar .player > .theme-picture {
+    display: none;
+  }
+}
+
+@media (max-width: 480px), (min-aspect-ratio: 1 / 1) and (max-width: 1180px) {
   /* Between two buttons there is no room for a name and a status side by side. */
   .top-bar .player:has(.player-status) {
     display: grid;
@@ -792,11 +799,6 @@
     grid-area: 1 / 2 / 3;
     align-self: center;
     margin-right: 0.5rem;
-  }
-
-  /* It was on the button that led here. The longest names need its place. */
-  .top-bar .player > .theme-picture {
-    display: none;
   }
 
   .top-bar .player .player-status {
