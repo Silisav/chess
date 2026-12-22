@@ -26,9 +26,11 @@ export function AddPlayerDialog({ onAdd, onClose }: AddPlayerDialogProps) {
       <form className="profile-form" onSubmit={submit}>
         <NameField value={name} onChange={setName} />
         <AvatarChoice value={avatar} onChange={setAvatar} />
-        <button type="submit" className="button-primary" disabled={!trimmed}>
-          {t('profile.save')}
-        </button>
+        <div className="dialog-action">
+          <button type="submit" className="button-primary" disabled={!trimmed}>
+            {t('profile.save')}
+          </button>
+        </div>
       </form>
     </Dialog>
   );

@@ -92,9 +92,11 @@ export function OpponentDialog({ profileId, games, onStart, onClose }: OpponentD
         value={color}
         onChange={setColor}
       />
-      <button type="button" className="button-primary" onClick={() => void start()}>
-        {t('newGame.start')}
-      </button>
+      <div className="dialog-action">
+        <button type="button" className="button-primary" onClick={() => void start()}>
+          {t('newGame.start')}
+        </button>
+      </div>
     </Dialog>
   );
 }

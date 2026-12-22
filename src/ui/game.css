@@ -349,10 +349,23 @@
 }
 
 .dialog-body {
+  --dialog-pad: 1.25rem;
+
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  padding: 1.25rem;
+  padding: var(--dialog-pad);
+}
+
+/* The main button is always in sight, however long the choices above it are. */
+.dialog-action {
+  display: grid;
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  margin: -0.5rem calc(-1 * var(--dialog-pad)) calc(-1 * var(--dialog-pad));
+  padding: 0.5rem var(--dialog-pad) var(--dialog-pad);
+  background: var(--color-surface);
 }
 
 .dialog p {
@@ -401,6 +414,79 @@
   flex: 1;
 }
 
+@media (max-width: 480px) {
+  /* A drawer: as wide as the screen, next to the thumb, and most of the board stays in view. */
+  .dialog {
+    --drawer-height: calc(var(--visible-height, 100dvh) - env(safe-area-inset-top) - 1.5rem);
+
+    inset: auto 0 var(--keyboard, 0px);
+    width: 100%;
+    max-width: none;
+    max-height: var(--drawer-height);
+    margin: 0;
+    border-radius: calc(var(--radius) * 1.25) calc(var(--radius) * 1.25) 0 0;
+    overscroll-behavior: contain;
+  }
+
+  .dialog-upside-down {
+    inset: 0 0 auto;
+  }
+
+  .dialog-body {
+    --dialog-pad: max(1rem, env(safe-area-inset-bottom));
+
+    padding-inline: 1rem;
+  }
+
+  .dialog-action {
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+  }
+
+  .dialog-title {
+    margin: calc(-1 * var(--dialog-pad)) -0.5rem -0.5rem;
+    padding: 0.875rem 0 0 0.5rem;
+    touch-action: none;
+  }
+
+  /* Something to pull. */
+  .dialog-title::before {
+    position: absolute;
+    top: 0.5rem;
+    left: calc(50% - 1.25rem);
+    width: 2.5rem;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--color-line);
+  }
+
+  .dialog h2 {
+    text-align: left;
+  }
+}
+
+@media (max-width: 480px) and (prefers-reduced-motion: no-preference) {
+  .dialog {
+    animation: drawer 180ms ease-out;
+  }
+
+  .dialog-upside-down {
+    animation-name: drawer-from-top;
+  }
+}
+
+@keyframes drawer {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes drawer-from-top {
+  from {
+    translate: 0 -100%;
+  }
+}
+
 .promotion {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -425,6 +511,35 @@
 .result-pieces .piece-icon {
   width: 112px;
   height: 112px;
+}
+
+/* Low drawers, because the position on the board is what this is about. */
+@media (max-width: 480px) {
+  .promotion {
+    gap: 0.5rem;
+  }
+
+  .promotion button {
+    /* The longest name goes under the picture when there is no room beside it. */
+    flex-flow: row wrap;
+    justify-content: center;
+    gap: 0 0.5rem;
+    padding: 0.25rem;
+  }
+
+  .promotion .piece-icon {
+    width: 44px;
+    height: 44px;
+  }
+
+  .result .dialog-body {
+    gap: 0.625rem;
+  }
+
+  .result-pieces .piece-icon {
+    width: 64px;
+    height: 64px;
+  }
 }
 
 .choice {
@@ -485,6 +600,24 @@
 
 .puzzle-gain {
   color: #17683a;
+}
+
+.confirm {
+  margin-block: 0;
+  padding: 0;
+  color: var(--color-text);
+}
+
+.confirm button {
+  padding-block: 0;
+}
+
+.confirm .button-primary {
+  flex: 1;
+}
+
+.button-primary .icon {
+  stroke: currentColor;
 }
 
 .message {
@@ -748,20 +881,17 @@
 }
 
 @media (max-width: 480px) {
-  /* The longest names do not fit four in a row. */
-  .sections {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .sections button {
+    min-width: 0;
+    font-size: 0.75rem;
   }
 
-  .sections button {
-    flex-direction: row;
-    justify-content: center;
-    gap: 0.375rem;
-    font-size: 0.875rem;
+  .settings {
+    width: 100%;
   }
 
   .settings > .dialog-body {
-    min-height: calc(100dvh - 2rem);
+    min-height: var(--drawer-height);
   }
 
   .player .player-name {

@@ -184,7 +184,7 @@
   "settings.help": "Aiuti",
   "settings.board": "Scacchiera",
   "settings.parents": "Genitori",
-  "parents.question": "Per i genitori: quanto fa {a} × {b}?",
+  "parents.question": "Per i genitori: quanto fa {a} × {b}?",
   "parents.open": "Apri",
   "parents.wrong": "Non è giusto. Riprova.",
   "unfinished.title": "Hai una partita in corso",

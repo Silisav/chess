@@ -85,14 +85,16 @@ export function ChallengeDialog(props: ChallengeDialogProps) {
           <p className="form-problem" role="alert">
             {problem && t(problem)}
           </p>
-          <button
-            type="button"
-            className="button-primary"
-            disabled={!opponent || busy}
-            onClick={() => void invite()}
-          >
-            {t('match.invite')}
-          </button>
+          <div className="dialog-action">
+            <button
+              type="button"
+              className="button-primary"
+              disabled={!opponent || busy}
+              onClick={() => void invite()}
+            >
+              {t('match.invite')}
+            </button>
+          </div>
         </>
       )}
     </Dialog>

@@ -184,7 +184,7 @@
   "settings.help": "Help",
   "settings.board": "Board",
   "settings.parents": "Parents",
-  "parents.question": "For parents: what is {a} × {b}?",
+  "parents.question": "For parents: what is {a} × {b}?",
   "parents.open": "Open",
   "parents.wrong": "That is not right. Try again.",
   "unfinished.title": "You have a game in progress",

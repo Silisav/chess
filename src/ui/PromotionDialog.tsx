@@ -13,11 +13,7 @@ interface PromotionDialogProps {
 export function PromotionDialog({ color, upsideDown, onChoose, onCancel }: PromotionDialogProps) {
   const { t } = useI18n();
   return (
-    <Dialog
-      title={t('promotion.title')}
-      onClose={onCancel}
-      className={upsideDown ? 'dialog-upside-down' : ''}
-    >
+    <Dialog title={t('promotion.title')} onClose={onCancel} upsideDown={upsideDown}>
       <div className="promotion">
         {PROMOTION_ROLES.map((role) => (
           <button key={role} type="button" onClick={() => onChoose(role)}>

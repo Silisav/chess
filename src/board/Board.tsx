@@ -2,7 +2,14 @@ import { Chessground } from '@lichess-org/chessground';
 import type { Api } from '@lichess-org/chessground/api';
 import type { Config } from '@lichess-org/chessground/config';
 import type { Key } from '@lichess-org/chessground/types';
-import { type KeyboardEvent, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type KeyboardEvent,
+  type PointerEvent,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import type { Color, GameState, Square } from '../game';
 import { useI18n } from '../i18n';
 import { describeSquare } from '../i18n/describe';
@@ -59,6 +66,9 @@ export interface BoardArrow {
 
 const ARROW_BRUSHES = { danger: 'red', hint: 'blue', played: 'yellow' } as const;
 
+const CHECK_MARK = `<circle cx="80" cy="20" r="18" fill="#17683a" stroke="#fff" stroke-width="4"/>
+  <path d="M71 21l6 6 12-13" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+
 interface BoardProps {
   state: GameState;
   orientation: Color;
@@ -73,6 +83,10 @@ interface BoardProps {
   /** Pieces that the opponent attacks. */
   attacked?: readonly Square[] | undefined;
   arrow?: BoardArrow | undefined;
+  /** A move that waits for a yes, which is another tap on the piece. Any other tap is a no. */
+  question?: { square: Square; onAnswer: (tapped: Square) => void } | undefined;
+  /** The piece to select as soon as someone can move. */
+  picked?: Square | undefined;
   onMove: (from: Square, to: Square) => void;
 }
 
@@ -83,6 +97,7 @@ interface BoardProps {
  */
 export function Board(props: BoardProps) {
   const { state, orientation, facing, locked, revision, marked, attacked, arrow, onMove } = props;
+  const { question, picked } = props;
   const { t } = useI18n();
   const boardRef = useRef<HTMLDivElement>(null);
   const buttonsRef = useRef<HTMLFieldSetElement>(null);
@@ -126,6 +141,7 @@ export function Board(props: BoardProps) {
   useLayoutEffect(() => {
     apiRef.current?.selectSquare(null);
     apiRef.current?.set(boardConfig(state, orientation, locked));
+    if (picked && !locked) apiRef.current?.selectSquare(picked as Key);
     readSelection();
   }, [state, orientation, locked, revision, readSelection]);
 
@@ -134,9 +150,10 @@ export function Board(props: BoardProps) {
     ...(attacked ?? []).map((square) => [square, 'attacked']),
     ...(marked ? [[marked, 'hint']] : []),
   ]);
-  const shapes = JSON.stringify(
-    arrow ? [{ orig: arrow.from, dest: arrow.to, brush: ARROW_BRUSHES[arrow.kind] }] : [],
-  );
+  const shapes = JSON.stringify([
+    ...(arrow ? [{ orig: arrow.from, dest: arrow.to, brush: ARROW_BRUSHES[arrow.kind] }] : []),
+    ...(question ? [{ orig: question.square, customSvg: { html: CHECK_MARK } }] : []),
+  ]);
   useLayoutEffect(() => {
     apiRef.current?.set({
       highlight: { custom: new Map(JSON.parse(marks)) },
@@ -155,7 +172,16 @@ export function Board(props: BoardProps) {
     buttonsRef.current?.querySelector<HTMLElement>(`[data-square="${square}"]`)?.focus();
   }
 
+  /** Where a tap began. The tap that makes a move must not answer the question about it. */
+  const pressedRef = useRef<Square>(undefined);
+  const squareAt = ({ clientX, clientY }: PointerEvent) =>
+    apiRef.current?.getKeyAtDomPos([clientX, clientY]) as Square | undefined;
+
   function activate(square: Square) {
+    if (question) {
+      question.onAnswer(square);
+      return;
+    }
     const api = apiRef.current;
     if (!api) return;
     api.selectSquare(square === selected ? null : (square as Key));
@@ -189,7 +215,14 @@ export function Board(props: BoardProps) {
       className={facing ? 'board board-facing' : 'board'}
       data-testid="board"
       data-orientation={orientation}
-      onPointerUp={() => setTimeout(readSelection)}
+      onPointerDown={(event) => {
+        pressedRef.current = question && squareAt(event);
+      }}
+      onPointerUp={(event) => {
+        const pressed = pressedRef.current;
+        if (question && pressed && pressed === squareAt(event)) question.onAnswer(pressed);
+        setTimeout(readSelection);
+      }}
     >
       <div ref={boardRef} className="board-pieces" aria-hidden="true" />
       <fieldset

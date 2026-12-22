@@ -162,11 +162,14 @@ export const nextFrame = (page: Page) =>
 
 export type Mover = (page: Page, from: string, to: string) => Promise<void>;
 
+export async function tapSquare(page: Page, name: string) {
+  const { x, y } = await center(page, name);
+  await page.touchscreen.tap(x, y);
+}
+
 export const tapMove: Mover = async (page, from, to) => {
-  for (const name of [from, to]) {
-    const { x, y } = await center(page, name);
-    await page.touchscreen.tap(x, y);
-  }
+  await tapSquare(page, from);
+  await tapSquare(page, to);
 };
 
 export const clickMove: Mover = async (page, from, to) => {

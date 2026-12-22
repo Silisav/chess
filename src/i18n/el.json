@@ -184,7 +184,7 @@
   "settings.help": "Βοήθεια",
   "settings.board": "Σκακιέρα",
   "settings.parents": "Γονείς",
-  "parents.question": "Για γονείς: πόσο κάνει {a} × {b};",
+  "parents.question": "Για γονείς: πόσο κάνει {a} × {b};",
   "parents.open": "Άνοιγμα",
   "parents.wrong": "Δεν είναι σωστό. Δοκίμασε ξανά.",
   "unfinished.title": "Έχεις παρτίδα στη μέση",

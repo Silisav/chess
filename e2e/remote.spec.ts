@@ -8,7 +8,16 @@ import {
   send,
   typeCode,
 } from './families';
-import { addPlayer, button, expectBoardInSync, moveCount, openApp, tapMove } from './helpers';
+import {
+  addPlayer,
+  button,
+  expectBoardInSync,
+  moveCount,
+  openApp,
+  square,
+  tapMove,
+  tapSquare,
+} from './helpers';
 
 const turn = (page: Page) => page.getByRole('button', { name: 'Your turn!' });
 const accept = (page: Page) => button(page, 'Play!').click();
@@ -77,6 +86,37 @@ test('only plays a move once the player is sure, and only in turn', async ({ pag
   await expect.poll(() => moveCount(tablet)).toBe(1);
   // There is no way back once it is sent.
   await expect(button(page, 'Undo')).toHaveCount(0);
+  await tablet.context().close();
+});
+
+test('sends a move with a second tap on the piece, but not with a double tap', async ({
+  page,
+  browser,
+}) => {
+  const tablet = await startMatch(page, browser);
+  const sure = button(page, 'Play it');
+  await tapMove(page, 'e2', 'e4');
+  await tapSquare(page, 'e4');
+  await expect(sure).toBeVisible();
+  // Another piece instead, which can then move at once.
+  await page.waitForTimeout(500);
+  await tapSquare(page, 'd2');
+  await expect(sure).toBeHidden();
+  await expect(square(page, 'd2')).toHaveAttribute('aria-pressed', 'true');
+  await tapSquare(page, 'd4');
+  await expect(sure).toBeVisible();
+  await page.waitForTimeout(500);
+  await tapSquare(page, 'd4');
+  await expect.poll(() => moveCount(tablet)).toBe(1);
+  await expect(square(tablet, 'd4')).toHaveAccessibleName('d4, pawn, White');
+
+  // The same with the keyboard.
+  await square(tablet, 'd7').press('Enter');
+  await square(tablet, 'd5').press('Enter');
+  await expect(button(tablet, 'Play it')).toBeVisible();
+  await tablet.waitForTimeout(500);
+  await square(tablet, 'd5').press('Enter');
+  await expect.poll(() => moveCount(page)).toBe(2);
   await tablet.context().close();
 });
 

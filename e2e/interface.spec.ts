@@ -57,7 +57,7 @@ async function expectGoodFit(page: Page, middle = '.history') {
       }
     }
     for (const item of document.querySelectorAll<HTMLElement>(
-      '.top-bar > *, .actions button, .history button, .next-step button, .moments button, .message, .player-name',
+      '.top-bar > *, .actions button, .history button, .next-step button, .confirm button, .moments button, .message, .player-name',
     )) {
       const text = item.textContent ?? '';
       const box = item.getBoundingClientRect();
@@ -260,8 +260,8 @@ test('fits the screens for playing with another device in every language', async
     await expect(page.getByTestId('reaction-white')).toBeVisible();
     await expectGoodFit(page, '.moves');
     await tapMove(page, 'e7', 'e5');
-    await expect(page.locator('.next-step')).toBeVisible();
-    await expectGoodFit(page, '.next-step');
+    await expect(page.locator('.confirm')).toBeVisible();
+    await expectGoodFit(page, '.moves');
   });
   await button(page, 'Change my move').click();
   await button(other, 'Draw?').click();

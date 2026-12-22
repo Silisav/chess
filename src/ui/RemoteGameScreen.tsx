@@ -32,9 +32,14 @@ interface Draft {
   state: GameState;
   preview: GameState;
   move: string;
+  to: Square;
+  /** When it was made, because a double tap is not an answer. */
+  at: number;
   sending: boolean;
   failed: boolean;
 }
+
+const DOUBLE_TAP_MS = 400;
 
 interface RemoteGameScreenProps {
   match: Match;
@@ -64,6 +69,7 @@ export function RemoteGameScreen(props: RemoteGameScreenProps) {
   const [anyDraft, setDraft] = useState<Draft>();
   const draft = anyDraft?.state === state ? anyDraft : undefined;
   const asking = draft !== undefined && !draft.sending;
+  const [picked, setPicked] = useState<Square>();
   const [open, setOpen] = useState<'react' | 'draw' | 'resign' | 'newGame'>();
   const close = () => setOpen(undefined);
   const [resultVisible, dismissResult] = useResult(state);
@@ -74,10 +80,31 @@ export function RemoteGameScreen(props: RemoteGameScreenProps) {
     const next = Session.fromUci(match.moves);
     if (!next.move(from, to, promotion)) return false;
     const move = next.toUci().at(-1) ?? '';
-    setDraft({ state, preview: next.getState(), move, sending: false, failed: false });
+    setDraft({
+      state,
+      preview: next.getState(),
+      move,
+      to,
+      at: performance.now(),
+      sending: false,
+      failed: false,
+    });
+    setPicked(undefined);
     return true;
   }
   const moves = useBoardMoves(session, propose);
+
+  function takeBack(instead?: Square) {
+    setDraft(undefined);
+    setPicked(instead);
+  }
+
+  /** The same piece again means yes. Another one is the piece to move instead. */
+  function answer(tapped: Square) {
+    if (!draft || performance.now() - draft.at < DOUBLE_TAP_MS) return;
+    if (tapped !== draft.to) takeBack(tapped);
+    else if (online) void send();
+  }
 
   async function send() {
     if (!draft) return;
@@ -126,6 +153,23 @@ export function RemoteGameScreen(props: RemoteGameScreenProps) {
     reaction && `${opponent.name}: ${reaction}`,
   ].filter(Boolean);
 
+  const answers = (
+    <>
+      <button
+        type="button"
+        className="button-primary button-with-icon"
+        disabled={!online}
+        onClick={() => void send()}
+      >
+        <Icon name="check" />
+        {t('match.send')}
+      </button>
+      <button type="button" onClick={() => takeBack()}>
+        {t('warning.takeBack')}
+      </button>
+    </>
+  );
+
   return (
     <main className="game" data-sending={draft?.sending ?? false}>
       <h1 className="visually-hidden">{t('app.title')}</h1>
@@ -145,12 +189,13 @@ export function RemoteGameScreen(props: RemoteGameScreenProps) {
         locked={!playing || !online || draft !== undefined || state.turn !== side}
         revision={moves.revision}
         onMove={moves.onMove}
+        question={asking ? { square: draft.to, onAnswer: answer } : undefined}
+        picked={picked}
       />
-      {news ? (
-        <Message
-          color={side}
-          tone={draft?.failed ? 'wrong' : asking || offered ? 'play' : undefined}
-        >
+      {asking && !draft.failed ? (
+        <div className="player confirm">{answers}</div>
+      ) : news ? (
+        <Message color={side} tone={draft?.failed ? 'wrong' : offered ? 'play' : undefined}>
           {news}
         </Message>
       ) : (
@@ -162,21 +207,7 @@ export function RemoteGameScreen(props: RemoteGameScreenProps) {
           reaction={reactionOf(side)}
         />
       )}
-      {asking && (
-        <div className="next-step next-step-pair">
-          <button
-            type="button"
-            className="button-primary"
-            disabled={!online}
-            onClick={() => void send()}
-          >
-            {t('match.send')}
-          </button>
-          <button type="button" onClick={() => setDraft(undefined)}>
-            {t('warning.takeBack')}
-          </button>
-        </div>
-      )}
+      {draft?.failed && !draft.sending && <div className="next-step next-step-pair">{answers}</div>}
       {offered && (
         <div className="next-step next-step-pair">
           <button type="button" disabled={!online} onClick={() => say({ type: 'acceptDraw' })}>
@@ -187,7 +218,7 @@ export function RemoteGameScreen(props: RemoteGameScreenProps) {
           </button>
         </div>
       )}
-      {!asking && !offered && <MoveList moves={state.moves} />}
+      {!draft?.failed && !offered && <MoveList moves={state.moves} />}
       <div className="actions">
         <button type="button" disabled={!online} onClick={() => setOpen('react')}>
           <Icon name="react" />

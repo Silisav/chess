@@ -70,9 +70,11 @@ export function NewGameDialog({
           onChange={(id) => choose(color, id)}
         />
       ))}
-      <button type="button" className="button-primary" onClick={() => void start()}>
-        {t('newGame.start')}
-      </button>
+      <div className="dialog-action">
+        <button type="button" className="button-primary" onClick={() => void start()}>
+          {t('newGame.start')}
+        </button>
+      </div>
     </Dialog>
   );
 }
