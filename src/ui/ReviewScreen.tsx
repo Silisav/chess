@@ -75,7 +75,7 @@ export function ReviewScreen({ game, session, profile, profiles, onClose }: Revi
     failed: () => t('review.failed'),
     done: () => {
       if (moments.length === 0) return t('review.none');
-      return t(allSolved ? 'puzzles.solved' : 'review.find');
+      return t(allSolved ? 'puzzles.solved' : 'review.choose');
     },
   }[review.kind]();
   const good = review.kind === 'done' && (moments.length === 0 || allSolved);

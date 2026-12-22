@@ -47,7 +47,7 @@ export async function linkFamilies(first: Page, second: Page) {
   const code = await first.locator('.family-code strong').nth(1).innerText();
   await closeSettings(first);
   await openFamily(second);
-  await button(second, 'I have an invitation').click();
+  await button(second, 'I have an invitation code').click();
   await second.getByRole('textbox', { name: 'Invitation code' }).fill(code);
   await button(second, 'Connect').click();
   await expect(second.getByRole('button', { name: /^Remove: / })).toBeVisible();
@@ -57,7 +57,7 @@ export async function linkFamilies(first: Page, second: Page) {
 
 /** Invites the only other player to a game, as White. */
 export async function invite(page: Page) {
-  await page.getByRole('button', { name: 'Play the family' }).click();
+  await page.getByRole('button', { name: 'Play online' }).click();
   await button(page, 'Invite').click();
 }
 
@@ -65,7 +65,7 @@ export async function invite(page: Page) {
 export async function send(page: Page, move: string) {
   const [from, to] = [move.slice(0, 2), move.slice(2, 4)];
   const count = await moveCount(page);
-  const sure = button(page, 'Play it');
+  const sure = button(page, 'Send it');
   // The turn may have come just now, a moment before the board knows.
   await expect(async () => {
     await tapMove(page, from, to);

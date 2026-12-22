@@ -35,7 +35,7 @@ async function startMatch(page: Page, browser: Browser, { families = 1 } = {}) {
     await addPlayer(tablet, 'Leo', 'lion');
     await linkFamilies(page, tablet);
   }
-  await page.getByRole('button', { name: 'Play the family' }).click();
+  await page.getByRole('button', { name: 'Play online' }).click();
   // The list fills up by itself when a player is added on another device.
   await button(page, 'Leo').click();
   await button(page, 'Invite').click();
@@ -75,7 +75,7 @@ test('two devices complete a game, move by move', async ({ page, browser }) => {
 test('only plays a move once the player is sure, and only in turn', async ({ page, browser }) => {
   const tablet = await startMatch(page, browser);
   await tapMove(tablet, 'e7', 'e5');
-  await expect(button(tablet, 'Play it')).toBeHidden();
+  await expect(button(tablet, 'Send it')).toBeHidden();
   await tapMove(page, 'e2', 'e4');
   await expect(page.getByTestId('player-black')).toHaveAttribute('data-active', 'false');
   await button(page, 'Change my move').click();
@@ -94,7 +94,7 @@ test('sends a move with a second tap on the piece, but not with a double tap', a
   browser,
 }) => {
   const tablet = await startMatch(page, browser);
-  const sure = button(page, 'Play it');
+  const sure = button(page, 'Send it');
   await tapMove(page, 'e2', 'e4');
   await tapSquare(page, 'e4');
   await expect(sure).toBeVisible();
@@ -113,7 +113,7 @@ test('sends a move with a second tap on the piece, but not with a double tap', a
   // The same with the keyboard.
   await square(tablet, 'd7').press('Enter');
   await square(tablet, 'd5').press('Enter');
-  await expect(button(tablet, 'Play it')).toBeVisible();
+  await expect(button(tablet, 'Send it')).toBeVisible();
   await tablet.waitForTimeout(500);
   await square(tablet, 'd5').press('Enter');
   await expect.poll(() => moveCount(page)).toBe(2);
@@ -132,7 +132,7 @@ test('catches up by itself after losing the connection', async ({ page, browser 
   await page.getByRole('button', { name: 'Waiting for Leo' }).click();
   await expect.poll(() => moveCount(page)).toBe(1);
   await button(page, 'Back').click();
-  await expect(page.getByRole('button', { name: 'Play the family' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Play online' })).toBeDisabled();
   await page.context().setOffline(false);
   await turn(page).click();
   await expect.poll(() => moveCount(page)).toBe(2);
@@ -219,7 +219,7 @@ test('linked families play and react, until one removes the other', async ({ pag
   await expect(tablet.getByRole('heading', { name: 'Leo wins!' })).toBeVisible();
   await button(tablet, 'Close').click();
   await button(tablet, 'Back').click();
-  await tablet.getByRole('button', { name: 'Play the family' }).click();
+  await tablet.getByRole('button', { name: 'Play online' }).click();
   await expect(tablet.getByText('There is nobody else yet.')).toBeVisible();
   await tablet.context().close();
 });
@@ -247,12 +247,12 @@ test('an invitation can be declined or taken back', async ({ page, browser }) =>
 test('says what is wrong with an invitation code, and who has to help', async ({ page }) => {
   await openApp(page);
   await addPlayer(page, 'Anna');
-  await page.getByRole('button', { name: 'Play the family' }).click();
+  await page.getByRole('button', { name: 'Play online' }).click();
   await expect(page.getByText('First a parent creates a family')).toBeVisible();
   await button(page, 'Close').click();
   await createFamily(page);
   await openFamily(page);
-  await button(page, 'I have an invitation').click();
+  await button(page, 'I have an invitation code').click();
   await page.getByRole('textbox', { name: 'Invitation code' }).fill('0000 0000 0000');
   await button(page, 'Connect').click();
   await expect(page.getByText('This invitation does not work.')).toBeVisible();
@@ -276,10 +276,10 @@ test.describe('with a server that cannot be reached', () => {
     // And one that never arrives can be sent again.
     await tablet.route('**/api/match/*', (route) => route.abort());
     await tapMove(tablet, 'e7', 'e5');
-    await button(tablet, 'Play it').click();
-    await expect(tablet.locator('.message')).toContainText('It did not arrive. Try again!');
+    await button(tablet, 'Send it').click();
+    await expect(tablet.locator('.message')).toContainText('The move was not sent. Try again!');
     await tablet.unroute('**/api/match/*');
-    await button(tablet, 'Play it').click();
+    await button(tablet, 'Send it').click();
     await expect.poll(() => moveCount(page)).toBe(2);
     await tablet.context().close();
   });

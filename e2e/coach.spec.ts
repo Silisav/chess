@@ -71,7 +71,7 @@ test('asks before a move that loses a piece', async ({ page }) => {
 test('asks before a move that allows mate', async ({ page }) => {
   await openPosition(page, '1. f3 e5');
   await tapMove(page, 'g2', 'g4');
-  await expect(page.getByText('Sure? It allows mate!').first()).toBeVisible();
+  await expect(page.getByText('Sure? Then you get checkmated!').first()).toBeVisible();
   // Only this move is in question, so earlier ones cannot be taken back now.
   await expect(button(page, 'Undo')).toBeHidden();
   await button(page, 'Change my move').click();

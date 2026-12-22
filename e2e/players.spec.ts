@@ -143,7 +143,7 @@ test('changes a player, and asks before deleting one', async ({ page }) => {
   await button(page, 'Delete player').click();
   await expect(button(page, 'Yes')).toBeHidden();
   await page.getByLabel('For parents').fill('1');
-  await button(page, 'Open').click();
+  await button(page, 'Continue').click();
   await expect(page.getByText('That is not right. Try again.')).toBeVisible();
   await expect(button(page, 'Yes')).toBeHidden();
   await passParentCheck(page);

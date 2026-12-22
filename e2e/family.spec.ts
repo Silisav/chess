@@ -149,7 +149,7 @@ test('can be left or deleted without losing players', async ({ page, browser }) 
   await addPlayer(page, 'Anna');
   const code = await createFamily(page);
   await openFamily(page);
-  await button(page, 'Stop sharing on this device').click();
+  await button(page, 'Leave the family').click();
   await button(page, 'Yes').click();
   await expect(button(page, 'Create a family')).toBeVisible();
   await typeCode(page, code);

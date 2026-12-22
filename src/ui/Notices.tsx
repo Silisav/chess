@@ -51,6 +51,7 @@ export function Notices({ beforeFirstPlayer = false }: { beforeFirstPlayer?: boo
               {t('install.open')}
             </li>
           </ol>
+          {!beforeFirstPlayer && <p>{t('install.later')}</p>}
         </Dialog>
       )}
     </>

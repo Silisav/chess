@@ -335,7 +335,7 @@ test('repairs itself when files are missing, and keeps the players', async ({ pa
   await lose();
   await site.switchOff();
   await page.reload();
-  await expect(page.getByText('It needs the internet to repair itself.')).toBeVisible();
+  await expect(page.getByText('Connect to the internet and tap')).toBeVisible();
 
   await site.switchOn();
   await page.evaluate(() => sessionStorage.clear());

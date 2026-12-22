@@ -53,7 +53,7 @@ for (const theme of ['playful', 'classic']) {
       }
       await page.keyboard.press('Escape');
     }
-    for (const name of ['Play the computer', 'Two players', 'Play the family']) {
+    for (const name of ['Play the computer', 'Two players', 'Play online']) {
       await page.getByRole('button', { name }).click();
       await expectAccessible(page, name);
       await page.keyboard.press('Escape');
