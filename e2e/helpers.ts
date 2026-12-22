@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 /** Opens the app with choices already saved on the device. English keeps the tests readable. */
-export async function openGame(page: Page, settings: Record<string, string> = {}) {
+export async function openApp(page: Page, settings: Record<string, string> = {}, url = '/') {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(
     (saved) => {
@@ -12,8 +12,31 @@ export async function openGame(page: Page, settings: Record<string, string> = {}
     },
     { locale: 'en', ...settings },
   );
-  await page.goto('/');
+  await page.goto(url);
+}
+
+export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+
+/** Adds a player from the "Who is playing?" screen, which then opens their home screen. */
+export async function addPlayer(page: Page, name: string, avatar = 'fox') {
+  await button(page, 'Add player').click();
+  await page.getByLabel('Name').fill(name);
+  await button(page, avatar).click();
+  await button(page, 'Done').click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
+}
+
+export async function startGame(page: Page) {
+  await button(page, 'New game').click();
+  await button(page, 'Start!').click();
   await expectBoardInSync(page);
+}
+
+/** Opens the app and starts a game with Anna as White against a guest. */
+export async function openGame(page: Page, settings: Record<string, string> = {}) {
+  await openApp(page, settings);
+  await addPlayer(page, 'Anna');
+  await startGame(page);
 }
 
 export const square = (page: Page, name: string) => page.locator(`[data-square="${name}"]`);

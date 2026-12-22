@@ -16,8 +16,11 @@ export const boardViewSetting = createSetting<BoardView>('boardView', BOARD_VIEW
 
 /** Call once before the first render. */
 export function initTheme() {
+  const bar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   const apply = () => {
     document.documentElement.dataset.theme = themeSetting.get();
+    // Colours the strip around the app on phones and tablets to match.
+    if (bar) bar.content = getComputedStyle(document.body).backgroundColor;
   };
   apply();
   themeSetting.subscribe(apply);

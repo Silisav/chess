@@ -2,21 +2,23 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Board, PieceIcon } from '../board';
 import {
   type Color,
-  GameSession,
+  type GameSession,
   type GameState,
   opposite,
   type PromotionRole,
   type Square,
 } from '../game';
-import { LOCALES, useI18n } from '../i18n';
+import { useI18n } from '../i18n';
 import { describeMove, describeStatus } from '../i18n/describe';
 import { boardViewSetting, useSetting } from '../settings';
+import { type Profile, type SavedGame, saveGame } from '../store';
 import { Dialog } from './Dialog';
 import { Icon } from './Icon';
-import { LanguageDialog } from './LanguageDialog';
 import { MoveList } from './MoveList';
+import { NewGameDialog } from './NewGameDialog';
 import { PlayerBar } from './PlayerBar';
 import { PromotionDialog } from './PromotionDialog';
+import { findPlayers } from './players';
 import { SettingsDialog } from './SettingsDialog';
 
 /** Leaves time to see the move before the board turns or the result covers it. */
@@ -34,29 +36,55 @@ function useOrientation(state: GameState): Color {
   return turning ? turned : 'white';
 }
 
-/** True shortly after the game ends, until dismissed or the position changes. */
+/**
+ * True shortly after the game ends, until dismissed or the position changes. Opening a
+ * game that had already finished does not announce it again.
+ */
 function useResult(state: GameState): [visible: boolean, dismiss: () => void] {
+  const [opened] = useState(state);
   const [shownFor, setShownFor] = useState<GameState>();
   useEffect(() => {
-    if (state.status.kind === 'playing') return;
+    if (state.status.kind === 'playing' || state === opened) return;
     const timer = setTimeout(() => setShownFor(state), AFTER_MOVE_MS);
     return () => clearTimeout(timer);
-  }, [state]);
+  }, [state, opened]);
   return [shownFor === state, () => setShownFor(undefined)];
 }
 
+interface GameScreenProps {
+  game: SavedGame;
+  session: GameSession;
+  profile: Profile;
+  profiles: readonly Profile[];
+  onHome: () => void;
+  onNewGame: (gameId: string) => void;
+}
+
 /** Two people playing on one device. */
-export function GameScreen() {
-  const { locale, t } = useI18n();
-  const [session] = useState(() => new GameSession());
+export function GameScreen(props: GameScreenProps) {
+  const { game, session, profile, profiles, onHome, onNewGame } = props;
+  const { t } = useI18n();
   const state = useSyncExternalStore(session.subscribe, session.getState);
   const facing = useSetting(boardViewSetting) === 'facing';
   const orientation = useOrientation(state);
   const [resultVisible, dismissResult] = useResult(state);
   const [promotion, setPromotion] = useState<{ from: Square; to: Square }>();
   const [revision, setRevision] = useState(0);
-  const [open, setOpen] = useState<'newGame' | 'language' | 'settings'>();
+  const [open, setOpen] = useState<'newGame' | 'settings'>();
   const close = () => setOpen(undefined);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const players = findPlayers(game, profiles, t);
+
+  useEffect(
+    () =>
+      session.subscribe(() => {
+        saveGame(game.id, session).then(
+          () => setSaveFailed(false),
+          () => setSaveFailed(true),
+        );
+      }),
+    [session, game.id],
+  );
 
   function play(from: Square, to: Square) {
     if (session.needsPromotion(from, to)) setPromotion({ from, to });
@@ -69,18 +97,18 @@ export function GameScreen() {
     setPromotion(undefined);
   }
 
-  function restart() {
-    session.restart();
-    close();
-  }
-
   const last = state.moves.at(-1);
   const { status } = state;
 
   return (
     <main className="game">
       <h1 className="visually-hidden">{t('app.title')}</h1>
-      <PlayerBar color={opposite(orientation)} state={state} upsideDown={facing} />
+      <PlayerBar
+        color={opposite(orientation)}
+        player={players[opposite(orientation)]}
+        state={state}
+        upsideDown={facing}
+      />
       <Board
         state={state}
         orientation={orientation}
@@ -88,21 +116,20 @@ export function GameScreen() {
         revision={revision}
         onMove={play}
       />
-      <PlayerBar color={orientation} state={state} />
+      <PlayerBar color={orientation} player={players[orientation]} state={state} />
       <MoveList moves={state.moves} />
       <div className="actions">
         <button type="button" disabled={!last} onClick={() => session.undo()}>
           <Icon name="undo" />
           {t('action.undo')}
         </button>
-        <button type="button" disabled={!last} onClick={() => setOpen('newGame')}>
+        <button type="button" onClick={() => setOpen('newGame')}>
           <Icon name="newGame" />
           {t('action.newGame')}
         </button>
-        <button type="button" onClick={() => setOpen('language')}>
-          <Icon name="language" />
-          {LOCALES.find(({ code }) => code === locale)?.name}
-          <span className="visually-hidden">, {t('language.label')}</span>
+        <button type="button" onClick={onHome}>
+          <Icon name="home" />
+          {t('action.home')}
         </button>
         <button type="button" onClick={() => setOpen('settings')}>
           <Icon name="settings" />
@@ -113,6 +140,12 @@ export function GameScreen() {
         {last && `${describeMove(t, last)}. ${describeStatus(t, state)}`}
       </p>
 
+      {saveFailed && (
+        <p className="save-failed" role="alert">
+          {t('game.notSaved')}
+        </p>
+      )}
+
       {promotion && (
         <PromotionDialog
           color={state.turn}
@@ -122,22 +155,22 @@ export function GameScreen() {
         />
       )}
       {open === 'newGame' && (
-        <Dialog title={t('newGame.question')} onClose={close}>
-          <div className="dialog-buttons">
-            <button type="button" className="button-primary" onClick={restart}>
-              {t('newGame.yes')}
-            </button>
-            <button type="button" onClick={close}>
-              {t('newGame.no')}
-            </button>
-          </div>
-        </Dialog>
+        <NewGameDialog
+          profile={profile}
+          profiles={profiles}
+          previous={game}
+          onStart={onNewGame}
+          onClose={close}
+        />
       )}
-      {open === 'language' && <LanguageDialog onClose={close} />}
       {open === 'settings' && <SettingsDialog onClose={close} />}
       {resultVisible && status.kind !== 'playing' && !open && (
         <Dialog
-          title={t(status.kind === 'draw' ? 'result.draw' : `result.${status.winner}`)}
+          title={
+            status.kind === 'draw'
+              ? t('result.draw')
+              : t('result.player', { name: players[status.winner].name })
+          }
           onClose={dismissResult}
           className="result"
         >
@@ -148,9 +181,13 @@ export function GameScreen() {
               ),
             )}
           </div>
-          <p>{t(status.kind === 'draw' ? `result.${status.reason}` : 'result.checkmate')}</p>
+          <p>
+            {status.kind === 'draw'
+              ? t(`result.${status.reason}`)
+              : `${t('result.checkmate')}. ${t(`result.${status.winner}`)}`}
+          </p>
           <div className="dialog-buttons">
-            <button type="button" className="button-primary" onClick={restart}>
+            <button type="button" className="button-primary" onClick={() => setOpen('newGame')}>
               {t('action.newGame')}
             </button>
             <button type="button" onClick={dismissResult}>

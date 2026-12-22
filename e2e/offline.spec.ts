@@ -1,0 +1,208 @@
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { extname, join } from 'node:path';
+import { expect, type Page, test } from '@playwright/test';
+import {
+  addPlayer,
+  button,
+  expectBoardInSync,
+  openApp,
+  playMoves,
+  square,
+  startGame,
+  tapMove,
+} from './helpers';
+
+const TYPES: Record<string, string> = {
+  '.css': 'text/css',
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.webmanifest': 'application/manifest+json',
+};
+
+/** A copy of the site on its own server, which a test can change or switch off. */
+async function serveCopy() {
+  const folder = await mkdtemp(join(tmpdir(), 'chess-site-'));
+  await cp('dist', folder, { recursive: true });
+  const server = createServer(async (request, response) => {
+    const { pathname } = new URL(request.url ?? '/', 'http://localhost');
+    const file = pathname === '/' ? '/index.html' : pathname;
+    try {
+      const body = await readFile(join(folder, file));
+      response.setHeader('content-type', TYPES[extname(file)] ?? 'text/plain');
+      response.setHeader('cache-control', 'no-store');
+      response.end(body);
+    } catch {
+      response.writeHead(404).end();
+    }
+  });
+  await new Promise<void>((done) => server.listen(0, 'localhost', done));
+  let running = true;
+  return {
+    url: `http://localhost:${(server.address() as AddressInfo).port}`,
+    async switchOff() {
+      if (!running) return;
+      running = false;
+      server.closeAllConnections();
+      await new Promise((done) => server.close(done));
+    },
+    /** Publishes a new version, marked so that a test can recognise it. */
+    async publishUpdate() {
+      const page = join(folder, 'index.html');
+      const html = await readFile(page, 'utf8');
+      await writeFile(page, html.replace('<html ', '<html data-version="2" '));
+      const worker = join(folder, 'sw.js');
+      const code = await readFile(worker, 'utf8');
+      const changed = code.replace(/(url:"index\.html",revision:")\w+/, '$1version2');
+      if (changed === code) throw new Error('index.html was not found in sw.js');
+      await writeFile(worker, changed);
+    },
+    remove: () => rm(folder, { recursive: true, force: true }),
+  };
+}
+
+type Site = Awaited<ReturnType<typeof serveCopy>>;
+let site: Site;
+
+test.beforeEach(async () => {
+  site = await serveCopy();
+});
+
+test.afterEach(async () => {
+  await site.switchOff();
+  await site.remove();
+});
+
+async function expectReadyOffline(page: Page) {
+  await button(page, 'Settings').click();
+  await expect(page.getByText('Ready to use offline')).toBeVisible();
+  await page.keyboard.press('Escape');
+}
+
+test('opens, plays and saves after a restart with no connection', async ({
+  playwright,
+  browserName,
+  viewport,
+}, testInfo) => {
+  // A real profile folder, so the browser itself can be closed and opened again.
+  const folder = testInfo.outputPath('browser');
+  const open = () =>
+    playwright[browserName].launchPersistentContext(folder, {
+      baseURL: site.url,
+      viewport,
+      hasTouch: true,
+    });
+
+  let context = await open();
+  let page = await context.newPage();
+  await openApp(page);
+  await addPlayer(page, 'Anna');
+  await startGame(page);
+  await playMoves(page, 'e2e4 e7e5', tapMove);
+  await button(page, 'Home').click();
+  await expectReadyOffline(page);
+  await context.close();
+  await site.switchOff();
+
+  context = await open();
+  page = await context.newPage();
+  const failed: string[] = [];
+  page.on('requestfailed', (request) => {
+    // The browser looks for a new version by itself, which cannot work offline.
+    if (!request.url().endsWith('/sw.js')) failed.push(request.url());
+  });
+  await page.goto('/');
+  await expectReadyOffline(page);
+  await button(page, 'Continue Anna – Guest').click();
+  await expect(square(page, 'e5')).toHaveAccessibleName('e5, pawn, Black');
+  await expectBoardInSync(page);
+  await playMoves(page, 'g1f3 b8c6', tapMove);
+
+  // Both sets of pieces must be stored, not only the one in use.
+  for (const theme of ['Classic', 'Playful']) {
+    await button(page, 'Settings').click();
+    await page.getByRole('button', { name: theme }).click();
+    await page.keyboard.press('Escape');
+    const loaded = await page.locator('cg-board piece').evaluateAll((pieces) =>
+      Promise.all(
+        pieces.map(async (piece) => {
+          const url = /url\("(.+?)"\)/.exec(getComputedStyle(piece).backgroundImage)?.[1];
+          const image = new Image();
+          image.src = url ?? '';
+          await image.decode();
+          return image.naturalWidth > 0;
+        }),
+      ),
+    );
+    expect(loaded).toHaveLength(32);
+    expect(loaded.every(Boolean)).toBe(true);
+  }
+
+  await page.reload();
+  await expect(square(page, 'c6')).toHaveAccessibleName('c6, knight, Black');
+  expect(failed).toEqual([]);
+  await context.close();
+});
+
+test('offers an update between games, never during one', async ({ page }) => {
+  await openApp(page, {}, site.url);
+  await addPlayer(page, 'Anna');
+  await expectReadyOffline(page);
+  await startGame(page);
+  await playMoves(page, 'e2e4', tapMove);
+
+  await site.publishUpdate();
+  await page.reload();
+  await page.waitForFunction(async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    return Boolean(registration?.waiting);
+  });
+  await playMoves(page, 'e7e5', tapMove);
+  await expect(page.getByText('Update available')).toBeHidden();
+  await expect(page.locator('html')).not.toHaveAttribute('data-version', '2');
+
+  await button(page, 'Home').click();
+  await expect(page.getByText('Update available')).toBeVisible();
+  await button(page, 'Update').click();
+  await expect(page.locator('html')).toHaveAttribute('data-version', '2');
+  await expect(page.getByText('Update available')).toBeHidden();
+  await button(page, 'Continue Anna – Guest').click();
+  await expect(square(page, 'e5')).toHaveAccessibleName('e5, pawn, Black');
+});
+
+test('can be installed', async ({ page, request }) => {
+  await openApp(page);
+  const link = await page.locator('link[rel="manifest"]').getAttribute('href');
+  const manifest = await (await request.get(link ?? '')).json();
+  expect(manifest).toMatchObject({ display: 'standalone', start_url: '/', short_name: 'Skaki' });
+  for (const { src, sizes } of manifest.icons) {
+    const size = await page.evaluate(async (url) => {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      return `${image.naturalWidth}x${image.naturalHeight}`;
+    }, src);
+    expect(size).toBe(sizes);
+  }
+});
+
+test.describe('on an iPad', () => {
+  test.use({
+    userAgent:
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15',
+  });
+  test('explains how to install', async ({ page }) => {
+    // An iPad says it is a Mac, but reports five touch points. Simulated browsers report one.
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 });
+    });
+    await openApp(page);
+    await expect(page.getByText('Do this first, before adding players.')).toBeVisible();
+    await button(page, 'Install on this device').click();
+    await expect(page.getByRole('dialog')).toContainText('Add to Home Screen');
+  });
+});

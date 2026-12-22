@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  button,
   clickMove,
   dragMove,
   expectBoardInSync,
@@ -8,6 +9,7 @@ import {
   openGame,
   playMoves,
   square,
+  startGame,
   tapMove,
 } from './helpers';
 
@@ -34,8 +36,8 @@ for (const [name, mover] of ways) {
     await openGame(page);
     await playMoves(page, FULL_GAME, mover);
 
-    const result = page.getByRole('dialog', { name: 'White wins!' });
-    await expect(result).toContainText('Checkmate');
+    const result = page.getByRole('dialog', { name: 'Anna wins!' });
+    await expect(result).toContainText('Checkmate. White wins!');
     await result.getByRole('button', { name: 'Close' }).click();
     await expectBoardInSync(page);
     await expect(page.getByRole('region', { name: 'Moves' }).getByRole('listitem')).toHaveCount(10);
@@ -103,7 +105,7 @@ test('plays a complete game from the keyboard', async ({ page }) => {
     await expect(square(page, from)).toHaveAttribute('aria-pressed', 'true');
     await goTo(to);
   });
-  await expect(page.getByRole('dialog', { name: 'Black wins!' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Guest wins!' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(square(page, 'h4')).toBeFocused();
@@ -124,25 +126,25 @@ test('puts the pawn back when a promotion is cancelled, then allows another piec
   await expectBoardInSync(page);
 });
 
-test('takes moves back, and asks before starting again', async ({ page }) => {
+test('takes moves back, and swaps colours in the next game', async ({ page }) => {
   await openGame(page);
-  const undo = page.getByRole('button', { name: 'Undo' });
-  const newGame = page.getByRole('button', { name: 'New game' });
+  const undo = button(page, 'Undo');
   await expect(undo).toBeDisabled();
-
   await playMoves(page, 'e2e4 d7d5 e4d5', tapMove);
   await undo.click();
   await expect(square(page, 'd5')).toHaveAccessibleName('d5, pawn, Black');
   await expectBoardInSync(page);
 
-  await newGame.click();
-  await page.getByRole('button', { name: 'No', exact: true }).click();
+  await button(page, 'New game').click();
+  await page.keyboard.press('Escape');
   await expect(square(page, 'e4')).toHaveAccessibleName('e4, pawn, White');
-  await newGame.click();
-  await page.getByRole('button', { name: 'Yes', exact: true }).click();
+  await startGame(page);
   await expect(square(page, 'e2')).toHaveAccessibleName('e2, pawn, White');
   await expect(undo).toBeDisabled();
-  await expectBoardInSync(page);
+  await expect(page.getByTestId('player-black')).toContainText('Anna');
+
+  await button(page, 'Home').click();
+  await expect(button(page, 'Continue Anna – Guest')).toBeVisible();
 });
 
 test('turns the board to whoever moves next', async ({ page }) => {

@@ -124,9 +124,33 @@
   rotate: 180deg;
 }
 
-.player-check {
+.player-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-status {
+  flex: none;
   margin-left: auto;
+  font-size: 0.875rem;
+}
+
+.player-check {
   color: #a30d12;
+  font-size: 1.125rem;
+}
+
+.save-failed {
+  position: absolute;
+  inset: auto 0.5rem 4.5rem;
+  margin: 0;
+  padding: 0.75rem;
+  border-radius: var(--radius);
+  background: #a30d12;
+  color: #ffffff;
+  text-align: center;
 }
 
 .moves {
@@ -205,6 +229,11 @@
   box-shadow: 0 12px 40px rgb(0 0 0 / 30%);
 }
 
+/* Safari moves focus to the dialog itself after a tap. Only its controls need an outline. */
+.dialog:focus {
+  outline: none;
+}
+
 .dialog::backdrop {
   background: rgb(30 20 10 / 45%);
 }
@@ -270,6 +299,10 @@
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+.choice h3 .piece-icon {
+  margin-right: 0.25rem;
 }
 
 .choice h3 {

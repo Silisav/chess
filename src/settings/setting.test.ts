@@ -42,4 +42,19 @@ describe('createSetting', () => {
     expect(setting.get()).toBe('pear');
     expect(listener).toHaveBeenCalledOnce();
   });
+
+  it('follows a player without changing the choice of the device', () => {
+    const saved = stubStorage({ 'chess.fruit': 'apple' });
+    const setting = make();
+    const save = vi.fn();
+    setting.follow('pear', save);
+    expect(setting.get()).toBe('pear');
+    expect(save).not.toHaveBeenCalled();
+    setting.set('apple');
+    setting.set('pear');
+    expect(save).toHaveBeenLastCalledWith('pear');
+    expect(saved['chess.fruit']).toBe('apple');
+    setting.unfollow();
+    expect(setting.get()).toBe('apple');
+  });
 });

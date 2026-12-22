@@ -1,14 +1,18 @@
 import { useI18n } from '../i18n';
+import { usePwa } from '../pwa';
 import { BOARD_VIEWS, boardViewSetting, THEMES, themeSetting, useSetting } from '../settings';
 import { Choice } from './Choice';
 import { Dialog } from './Dialog';
+import { LanguageChoice } from './LanguageChoice';
 
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
   const theme = useSetting(themeSetting);
   const boardView = useSetting(boardViewSetting);
+  const { offlineReady } = usePwa();
   return (
     <Dialog title={t('action.settings')} onClose={onClose}>
+      <LanguageChoice />
       <Choice
         label={t('settings.theme')}
         options={THEMES.map((value) => ({ value, label: t(`theme.${value}`) }))}
@@ -21,6 +25,10 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
         value={boardView}
         onChange={boardViewSetting.set}
       />
+      <p className="offline" data-ready={offlineReady}>
+        <span aria-hidden="true">{offlineReady ? '✓' : '…'}</span>
+        {t(offlineReady ? 'offline.ready' : 'offline.notReady')}
+      </p>
       <details className="about">
         <summary>{t('about.title')}</summary>
         <p>{t('about.licence')}</p>

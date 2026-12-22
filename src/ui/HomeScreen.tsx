@@ -1,0 +1,138 @@
+import { useState } from 'react';
+import { useI18n } from '../i18n';
+import { deleteProfile, type Profile, type SavedGame, updateProfile, useGames } from '../store';
+import { Avatar } from './Avatar';
+import { Dialog } from './Dialog';
+import { Icon } from './Icon';
+import { NewGameDialog } from './NewGameDialog';
+import { Notices } from './Notices';
+import { goBack, goTo, replaceWith } from './navigation';
+import { ProfileDialog } from './ProfileDialog';
+import { findPlayers } from './players';
+import { SettingsDialog } from './SettingsDialog';
+
+/** Older games are still stored, but a longer list would only be in the way. */
+const GAMES_SHOWN = 20;
+
+const DATE_LOCALES = { el: 'el-GR', it: 'it-IT', en: 'en-GB' } as const;
+
+function useResultText() {
+  const { t } = useI18n();
+  return ({ result }: SavedGame) => {
+    if (result === '1-0') return t('result.white');
+    if (result === '0-1') return t('result.black');
+    if (result === '1/2-1/2') return t('result.draw');
+    return t('home.unfinished');
+  };
+}
+
+export function HomeScreen({ profile, profiles }: { profile: Profile; profiles: Profile[] }) {
+  const { locale, t } = useI18n();
+  const games = useGames(profile.id) ?? [];
+  const [open, setOpen] = useState<'newGame' | 'edit' | 'delete' | 'settings'>();
+  const close = () => setOpen(undefined);
+  const resultText = useResultText();
+
+  const openGame = (gameId: string) => goTo({ profileId: profile.id, gameId });
+  const versus = (game: SavedGame) => {
+    const { white, black } = findPlayers(game, profiles, t);
+    return t('player.versus', { white: white.name, black: black.name });
+  };
+  const unfinished = games.find(({ result }) => result === '*');
+  const others = games.filter((game) => game !== unfinished).slice(0, GAMES_SHOWN);
+  const date = new Intl.DateTimeFormat(DATE_LOCALES[locale], { day: 'numeric', month: 'short' });
+
+  return (
+    <main className="page">
+      <h1 className="home-title">
+        <Avatar name={profile.avatar} />
+        <span className="player-name">{profile.name}</span>
+      </h1>
+      <Notices />
+      {unfinished && (
+        <button
+          type="button"
+          className="button-primary button-large"
+          onClick={() => openGame(unfinished.id)}
+        >
+          <strong>{t('home.continue')}</strong>
+          <span>{versus(unfinished)}</span>
+        </button>
+      )}
+      <button
+        type="button"
+        className={unfinished ? 'button-large' : 'button-primary button-large'}
+        onClick={() => setOpen('newGame')}
+      >
+        <strong>{t('action.newGame')}</strong>
+      </button>
+      {others.length > 0 && (
+        <section className="saved-games" aria-label={t('home.games')}>
+          <h2>{t('home.games')}</h2>
+          <ul>
+            {others.map((game) => (
+              <li key={game.id}>
+                <button type="button" onClick={() => openGame(game.id)}>
+                  <span className="player-name">{versus(game)}</span>
+                  <small>
+                    {resultText(game)} · {date.format(game.updatedAt)}
+                  </small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <div className="actions">
+        <button type="button" onClick={() => goBack({})}>
+          <Icon name="players" />
+          {t('home.switch')}
+        </button>
+        <button type="button" onClick={() => setOpen('edit')}>
+          <Icon name="edit" />
+          {t('profile.edit')}
+        </button>
+        <button type="button" onClick={() => setOpen('settings')}>
+          <Icon name="settings" />
+          {t('action.settings')}
+        </button>
+      </div>
+
+      {open === 'newGame' && (
+        <NewGameDialog profile={profile} profiles={profiles} onStart={openGame} onClose={close} />
+      )}
+      {open === 'edit' && (
+        <ProfileDialog
+          title={t('profile.edit')}
+          initial={profile}
+          onSave={(details) => {
+            void updateProfile(profile.id, details);
+            close();
+          }}
+          onDelete={() => setOpen('delete')}
+          onClose={close}
+        />
+      )}
+      {open === 'delete' && (
+        <Dialog title={t('profile.deleteQuestion', { name: profile.name })} onClose={close}>
+          <p>{t('profile.deleteWarning')}</p>
+          <div className="dialog-buttons">
+            <button type="button" className="button-primary" onClick={close}>
+              {t('dialog.no')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                replaceWith({});
+                void deleteProfile(profile.id);
+              }}
+            >
+              {t('dialog.yes')}
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {open === 'settings' && <SettingsDialog onClose={close} />}
+    </main>
+  );
+}

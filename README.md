@@ -5,7 +5,8 @@ It is made for a young child who is learning, with a calm Classic look for every
 
 **Live:** <https://skaki.silisav.workers.dev>
 
-**Status:** phase 1. Two people can play a full game on one device, by touch, mouse or keyboard.
+**Status:** phase 2. Two people can play a full game on one device, by touch, mouse or keyboard.
+The app installs and works offline, and keeps players and their games on the device.
 
 ## Run it
 
@@ -28,7 +29,16 @@ Text shown to users belongs in these files, never in components.
 A key missing from any file fails the checks.
 
 A new visitor gets Greek or Italian to match the device, and Greek otherwise.
-The language buttons switch at any time, and the choice is remembered on the device.
+The language can be changed at any time. Each player keeps their own.
+
+## Offline use, saving and updates
+
+- The first visit stores the whole app on the device. Settings show when it is ready.
+- Every move is saved at once. Nothing leaves the device.
+- Saved data belongs to the web address, so the address must not change.
+- On iPhone and iPad, the installed app and Safari keep separate data. Install before adding players.
+- A new version waits until someone accepts it on a screen outside a game.
+- Never change a database version in `src/store/database.ts` that has shipped. Add a new one.
 
 ## Deployment
 
@@ -47,6 +57,13 @@ Versions as of December 2026. `package-lock.json` has the exact ones.
 | Package                                     | Version                 | Licence           | Used for                 |
 | ------------------------------------------- | ----------------------- | ----------------- | ------------------------ |
 | react, react-dom                            | 19.3.1                  | MIT               | User interface (shipped) |
+| chess.js                                    | 1.4.0                   | BSD-2-Clause      | Rules (shipped)          |
+| @lichess-org/chessground                    | 10.5.0                  | GPL-3.0-or-later  | Board (shipped)          |
+| dexie                                       | 4.4.7                   | Apache-2.0        | Device storage (shipped) |
+| dexie-react-hooks                           | 4.4.0                   | Apache-2.0        | Device storage (shipped) |
+| workbox-window                              | 7.4.1                   | MIT               | Offline use (shipped)    |
+| vite-plugin-pwa                             | 2.0.0                   | MIT               | Offline use, install     |
+| fake-indexeddb                              | 6.2.9                   | Apache-2.0        | Unit tests of storage    |
 | typescript                                  | 7.1.2                   | Apache-2.0        | Type checking            |
 | vite                                        | 8.4.5                   | MIT               | Build                    |
 | @vitejs/plugin-react                        | 6.3.1                   | MIT               | Build                    |
@@ -68,6 +85,10 @@ settings screen. The piece sets are listed in
 | `src/board/`    | The board and pieces. Wraps Chessground and adds keyboard and screen-reader play |
 | `src/i18n/`     | Languages, and moves and positions described in words                            |
 | `src/settings/` | Choices remembered on the device                                                 |
+| `src/profiles/` | The pictures players choose from                                                 |
+| `src/store/`    | Players and games, kept in IndexedDB on the device                               |
+| `src/pwa/`      | Offline status, updates and installing                                           |
+| `scripts/`      | Draws the app icons: `node scripts/icons.ts`                                     |
 | `src/ui/`       | Screens, dialogs and the two themes                                              |
 
 ## Licence

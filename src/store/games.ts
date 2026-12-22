@@ -1,0 +1,61 @@
+import type { GameSession } from '../game';
+import { type Database, database, type SavedGame } from './database';
+
+interface NewGame {
+  startedBy: string;
+  whiteProfileId: string | null;
+  blackProfileId: string | null;
+}
+
+export async function createGame(
+  { startedBy, whiteProfileId, blackProfileId }: NewGame,
+  db: Database = database,
+): Promise<SavedGame> {
+  const now = Date.now();
+  const players = [startedBy, whiteProfileId, blackProfileId].filter((id) => id !== null);
+  const game: SavedGame = {
+    id: crypto.randomUUID(),
+    mode: 'local',
+    whiteProfileId,
+    blackProfileId,
+    profileIds: [...new Set(players)],
+    pgn: '',
+    moveCount: 0,
+    result: '*',
+    startedAt: now,
+    updatedAt: now,
+    finishedAt: null,
+  };
+  await db.transaction('rw', db.games, async () => {
+    // Games that were opened but never played would only clutter the list.
+    await db.games
+      .where('profileIds')
+      .equals(startedBy)
+      .filter(({ moveCount }) => moveCount === 0)
+      .delete();
+    await db.games.add(game);
+  });
+  return game;
+}
+
+export const getGame = (id: string, db: Database = database) => db.games.get(id);
+
+/** Saves the position after every move, so closing the app never loses a game. */
+export async function saveGame(id: string, session: GameSession, db: Database = database) {
+  const { moves, result } = session.getState();
+  const now = Date.now();
+  const updated = await db.games.update(id, {
+    pgn: session.toPgn(),
+    moveCount: moves.length,
+    result,
+    updatedAt: now,
+    finishedAt: result === '*' ? null : now,
+  });
+  if (!updated) throw new Error('The game is no longer on this device');
+}
+
+/** A player's games that have at least one move, most recently played first. */
+export async function listGames(profileId: string, db: Database = database) {
+  const games = await db.games.where('profileIds').equals(profileId).toArray();
+  return games.filter(({ moveCount }) => moveCount > 0).sort((a, b) => b.updatedAt - a.updatedAt);
+}

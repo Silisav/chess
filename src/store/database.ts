@@ -1,0 +1,57 @@
+import Dexie, { type EntityTable } from 'dexie';
+import type { GameResult } from '../game';
+import type { Locale } from '../i18n';
+import type { AvatarName } from '../profiles/avatars';
+import type { BoardView, Theme } from '../settings';
+
+/** What each player likes. It follows them, not the device. */
+export interface Preferences {
+  locale: Locale;
+  theme: Theme;
+  boardView: BoardView;
+}
+
+export interface Profile extends Preferences {
+  id: string;
+  name: string;
+  avatar: AvatarName;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface SavedGame {
+  id: string;
+  /** Two people on one device. Other modes are added in later phases. */
+  mode: 'local';
+  /** Who plays each colour. Null is a guest without a profile. */
+  whiteProfileId: string | null;
+  blackProfileId: string | null;
+  /** Everyone whose list this game belongs in: the players and whoever started it. */
+  profileIds: string[];
+  pgn: string;
+  moveCount: number;
+  result: GameResult;
+  startedAt: number;
+  updatedAt: number;
+  finishedAt: number | null;
+}
+
+/**
+ * Everything is kept on the device. Ids are random and unique everywhere, so games made
+ * offline on two devices can later be combined without one replacing the other.
+ */
+export class Database extends Dexie {
+  profiles!: EntityTable<Profile, 'id'>;
+  games!: EntityTable<SavedGame, 'id'>;
+
+  constructor(name = 'chess') {
+    super(name);
+    // Only indexed fields are listed. Never change a version that has shipped: add another.
+    this.version(1).stores({
+      profiles: 'id, createdAt',
+      games: 'id, *profileIds',
+    });
+  }
+}
+
+export const database = new Database();

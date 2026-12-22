@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openGame, playMoves, tapMove } from './helpers';
+import { addPlayer, button, openApp, openGame, playMoves, startGame, tapMove } from './helpers';
 
 const languages = [
   { code: 'el', name: 'Ελληνικά', title: 'Σκάκι', undo: 'Πίσω' },
@@ -46,18 +46,53 @@ async function expectGoodFit(page: Page) {
   expect(problems).toEqual([]);
 }
 
+/** Nothing sticks out at the side, and every button can be tapped and read. */
+async function expectPageFits(page: Page) {
+  const problems = await page.evaluate(() => {
+    const found: string[] = [];
+    const root = document.documentElement;
+    if (root.scrollWidth > root.clientWidth) found.push('the page scrolls sideways');
+    for (const item of document.querySelectorAll<HTMLElement>('.page button')) {
+      const box = item.getBoundingClientRect();
+      if (box.width < 48 || box.height < 48) found.push(`${item.textContent} is too small`);
+      if (item.scrollWidth > item.clientWidth) found.push(`${item.textContent} is cut off`);
+    }
+    return found;
+  });
+  expect(problems).toEqual([]);
+}
+
 test('switches language in two taps, fits in each one, and remembers it', async ({ page }) => {
-  await page.goto('/');
+  await openGame(page);
   for (const { code, name, title, undo } of languages) {
-    await page.locator('.actions button').nth(2).tap();
+    await page.locator('.actions button').nth(3).tap();
     await page.getByRole('dialog').getByRole('button', { name, exact: true }).tap();
-    await expect(page.getByRole('dialog')).toBeHidden();
+    await page.keyboard.press('Escape');
     await expect(page).toHaveTitle(title);
     await expect(page.locator('html')).toHaveAttribute('lang', code);
     await expect(page.getByRole('button', { name: undo, exact: true })).toBeVisible();
     await expectGoodFit(page);
     await page.reload();
     await expect(page).toHaveTitle(title);
+    await expectGoodFit(page);
+  }
+});
+
+test('fits the player and home screens in every language', async ({ page }) => {
+  await openApp(page);
+  for (const { name } of languages) {
+    await button(page, name).tap();
+    await expectPageFits(page);
+  }
+  await addPlayer(page, 'Μαξιμιλιανός Αλ');
+  await startGame(page);
+  await playMoves(page, 'e2e4', tapMove);
+  await button(page, 'Home').click();
+  for (const { name } of languages) {
+    await page.locator('.actions button').nth(2).tap();
+    await button(page, name).tap();
+    await page.keyboard.press('Escape');
+    await expectPageFits(page);
   }
 });
 

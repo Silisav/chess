@@ -159,7 +159,7 @@ describe('how games end', () => {
   });
 });
 
-describe('undo and restart', () => {
+describe('undo', () => {
   it('takes moves back one at a time, including the one that ended the game', () => {
     const session = play(new GameSession(), 'f2f3 e7e5 g2g4 d8h4');
     expect(session.undo()).toBe(true);
@@ -184,11 +184,39 @@ describe('undo and restart', () => {
   it('does nothing at the start', () => {
     expect(new GameSession().undo()).toBe(false);
   });
+});
 
-  it('restarts from the beginning', () => {
-    const session = play(new GameSession(), 'e2e4 e7e5');
-    session.restart();
-    expect(session.getState()).toEqual(new GameSession().getState());
+describe('saving', () => {
+  it('continues exactly where it stopped, with the moves still there to take back', () => {
+    const session = play(
+      new GameSession(),
+      'e2e4 a7a6 e4e5 d7d5 e5d6 g8f6 g1f3 b8c6 f1c4 c8g4 e1g1',
+    );
+    const saved = GameSession.fromPgn(session.toPgn());
+    expect(saved.getState()).toEqual(session.getState());
+    saved.undo();
+    session.undo();
+    expect(saved.getState()).toEqual(session.getState());
+  });
+
+  it('remembers repeated positions', () => {
+    const session = play(new GameSession(), 'g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1');
+    const saved = play(GameSession.fromPgn(session.toPgn()), 'f6g8');
+    expect(saved.getState().status).toEqual({ kind: 'draw', reason: 'threefold' });
+  });
+
+  it('records the result, and clears it when the last move is taken back', () => {
+    const session = play(new GameSession(), 'f2f3 e7e5 g2g4 d8h4');
+    expect(session.getState().result).toBe('0-1');
+    expect(session.toPgn()).toContain('[Result "0-1"]');
+    session.undo();
+    expect(session.toPgn()).toContain('[Result "*"]');
+  });
+
+  it('handles a game with no moves and refuses nonsense', () => {
+    const session = new GameSession();
+    expect(GameSession.fromPgn(session.toPgn()).getState()).toEqual(session.getState());
+    expect(() => GameSession.fromPgn('1. e4 e4')).toThrow();
   });
 });
 

@@ -1,6 +1,7 @@
 import { Chess, type Move, type PieceSymbol } from 'chess.js';
 import type {
   Color,
+  GameResult,
   GameState,
   GameStatus,
   MoveRecord,
@@ -42,6 +43,12 @@ function toRecord(move: Move): MoveRecord {
   };
 }
 
+function resultOf(status: GameStatus): GameResult {
+  if (status.kind === 'playing') return '*';
+  if (status.kind === 'draw') return '1/2-1/2';
+  return status.winner === 'white' ? '1-0' : '0-1';
+}
+
 function readStatus(chess: Chess): GameStatus {
   if (chess.isCheckmate()) {
     return { kind: 'checkmate', winner: toColor(chess.turn() === 'w' ? 'b' : 'w') };
@@ -75,6 +82,7 @@ function readState(chess: Chess): GameState {
 
   return {
     fen: chess.fen(),
+    result: resultOf(status),
     turn: toColor(chess.turn()),
     check: chess.isCheck(),
     status,
@@ -107,6 +115,20 @@ export class GameSession {
     };
   };
 
+  /** Continues a game saved with `toPgn`. Throws if the text is not a legal game. */
+  static fromPgn(pgn: string): GameSession {
+    const session = new GameSession();
+    session.#chess.loadPgn(pgn);
+    session.#state = readState(session.#chess);
+    return session;
+  }
+
+  /** The whole game in standard notation, which any chess program can read. */
+  toPgn(): string {
+    this.#chess.setHeader('Result', resultOf(this.#state.status));
+    return this.#chess.pgn();
+  }
+
   /** Whether this legal move needs a piece to promote to. */
   needsPromotion(from: Square, to: Square): boolean {
     return (
@@ -134,12 +156,6 @@ export class GameSession {
     if (!this.#chess.undo()) return false;
     this.#update();
     return true;
-  }
-
-  /** Starts again from the normal starting position. */
-  restart() {
-    this.#chess.reset();
-    this.#update();
   }
 
   #isLegal(from: Square, to: Square): boolean {

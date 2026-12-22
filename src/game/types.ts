@@ -28,12 +28,16 @@ export type DrawReason = 'stalemate' | 'insufficient' | 'threefold' | 'fifty';
 export type GameStatus =
   { kind: 'playing' } | { kind: 'checkmate'; winner: Color } | { kind: 'draw'; reason: DrawReason };
 
+/** Standard notation: white wins, black wins, a draw, or not finished. */
+export type GameResult = '1-0' | '0-1' | '1/2-1/2' | '*';
+
 /** An immutable picture of the game. A new object is made after every change. */
 export interface GameState {
   fen: string;
   turn: Color;
   check: boolean;
   status: GameStatus;
+  result: GameResult;
   pieces: ReadonlyMap<Square, Piece>;
   /** Legal destinations for each piece that can move. Empty once the game is over. */
   destinations: ReadonlyMap<Square, readonly Square[]>;
