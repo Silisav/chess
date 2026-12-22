@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // The name is part of the public address (chess.<account>.workers.dev).
+  // Local progress is tied to that address, so do not change it after phase 2.
+  "name": "chess",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
