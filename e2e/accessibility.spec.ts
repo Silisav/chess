@@ -31,7 +31,8 @@ async function expectAccessible(page: Page, screen: string) {
 const LOST_GAME = '1. f3 e5 2. g4 Qh4#';
 
 for (const theme of ['playful', 'classic']) {
-  test(`has no barriers on any screen, ${theme}`, async ({ page }) => {
+  test(`has no barriers on any screen, ${theme}`, async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'The rules do not depend on the browser');
     test.slow();
     await openApp(page, { theme });
     await expectAccessible(page, 'welcome');
