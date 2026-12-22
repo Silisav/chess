@@ -280,6 +280,11 @@
   text-align: center;
 }
 
+/* Four in a row, each with room for the longest word in a wide font. */
+.page:has(.themes) {
+  width: min(100%, 46rem);
+}
+
 .themes {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
@@ -291,7 +296,8 @@
   flex-direction: column;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.75rem 0.5rem;
+  padding: 0.75rem 0.25rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   line-height: 1.2;
 }
