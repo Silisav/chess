@@ -20,5 +20,12 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["src", "e2e", "scripts", "vite.config.ts", "playwright.config.ts"]
+  "include": [
+    "src",
+    "e2e",
+    "worker/**/*.test.ts",
+    "scripts",
+    "vite.config.ts",
+    "playwright.config.ts"
+  ]
 }

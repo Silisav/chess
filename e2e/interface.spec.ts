@@ -6,6 +6,7 @@ import {
   openApp,
   openGame,
   openSettings,
+  passParentCheck,
   playMoves,
   saveComputerGame,
   settingsButton,
@@ -153,6 +154,36 @@ test('fits the player and home screens in every language', async ({ page }) => {
       await opponent.tap();
       await expectPageFits(page);
     }
+    await page.keyboard.press('Escape');
+  }
+});
+
+test('fits the family windows in every language', async ({ page }) => {
+  await openApp(page);
+  await addPlayer(page, 'Anna');
+  for (const { name } of languages) {
+    await settingsButton(page).tap();
+    await button(page, name).tap();
+    await page.locator('.sections button').last().tap();
+    await passParentCheck(page);
+    const actions = page.locator('.family-buttons button');
+    await expect(actions).toHaveCount(2);
+    await expectNoCutText(page, 'dialog');
+    await actions.last().tap();
+    await page.locator('.code-input').fill('0000 0000 0000');
+    await page.locator('.profile-form .button-primary').tap();
+    await expect(page.locator('.profile-form .form-problem')).not.toBeEmpty();
+    await expectNoCutText(page, 'dialog[open]:last-of-type');
+    await page.keyboard.press('Escape');
+
+    await actions.first().tap();
+    await expect(actions).toHaveCount(3);
+    await expect(page.locator('.family .offline')).toHaveAttribute('data-ready', 'true');
+    await expectNoCutText(page, 'dialog');
+    // Leaves the family again, for the next language.
+    await actions.nth(1).tap();
+    await page.locator('.dialog-buttons button').last().tap();
+    await expect(actions).toHaveCount(2);
     await page.keyboard.press('Escape');
   }
 });

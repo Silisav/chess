@@ -5,10 +5,10 @@ It is made for a young child who is learning, with a calm Classic look for every
 
 **Live:** <https://skaki.silisav.workers.dev>
 
-**Status:** phase 5. Play against eight computer opponents or two people on one device, and solve
+**Status:** phase 6. Play against eight computer opponents or two people on one device, and solve
 2,800 puzzles that adapt to each player, by touch, mouse or keyboard. Hints, warnings and a review
 after each game help a learner, with stars and a progress page. The app installs and works offline,
-and keeps players, games and results on the device.
+and keeps players, games and results on the device. A family can also share them between its devices.
 
 ## Run it
 
@@ -18,6 +18,7 @@ Needs Node 24 or later.
 | ---------------------------------------- | ---------------------------------------------------------------- |
 | `npm ci`                                 | Install the exact locked dependencies                            |
 | `npm run dev`                            | Development server                                               |
+| `npm run preview`                        | The build in `dist/` with its server, on port 4173               |
 | `npm run check`                          | Lint, type check, unit tests and production build                |
 | `npx playwright install chromium webkit` | Download the test browsers (once)                                |
 | `npm run test:e2e`                       | Browser tests at four screen sizes, against the build in `dist/` |
@@ -38,11 +39,31 @@ The language can be changed at any time. Each player keeps their own.
 ## Offline use, saving and updates
 
 - The first visit stores the whole app on the device. The settings show when it is ready, under Parents.
-- Every move is saved at once. Nothing leaves the device.
+- Every move is saved on the device at once. Nothing leaves it unless a parent sets up a family.
 - Saved data belongs to the web address, so the address must not change.
 - On iPhone and iPad, the installed app and Safari keep separate data. Install before adding players.
 - A new version waits until someone accepts it on a screen outside a game.
 - Never change a database version in `src/store/database.ts` that has shipped. Add a new one.
+
+## Families and syncing
+
+A parent creates a family in the settings, under Parents, and types its 12-digit code on each other
+device. There are no accounts, email addresses or passwords. Without a family, no request is sent.
+
+- **What is stored:** names, animals, choices, games and puzzle results, on Cloudflare. A parent can
+  delete it all from the settings. Each device keeps its own copy.
+- **Offline first:** everything is written to the device, which also notes what still has to be sent
+  (`src/store/unsent.ts`). Sending happens after a change, when the connection returns, when the app
+  is opened or left, and every minute.
+- **Conflicts** are decided by the server (`worker/resolve.ts`). Each choice of a player keeps its
+  latest value. A finished game is never replaced by an older unfinished copy. A deleted player stays
+  deleted.
+- **Access:** each family has a Durable Object with its own database, so no query can reach another
+  family. Every device has its own random key, of which the server keeps only a fingerprint. Making a
+  new code signs out all other devices. Trying codes is limited to about ten a minute per address.
+- **Losing every device** means the code is the only way back in. There is no other recovery.
+
+`npm run dev` needs `npm run preview` running next to it for families to work.
 
 ## Computer opponents
 
@@ -97,7 +118,9 @@ Parents, behind a multiplication, together with deleting a player.
 
 ## Deployment
 
-The app is a static site on Cloudflare Workers static assets, configured in `wrangler.jsonc`.
+The app is static files on Cloudflare Workers static assets, with a small server in `worker/` for
+`/api`, both configured in `wrangler.jsonc`. It fits in the free plan, which refuses requests over its
+daily limits rather than charging for them.
 Cloudflare builds and deploys each push to `main` with:
 
 - Build command: `npm run check`
@@ -154,6 +177,8 @@ drawings made for this app. The piece sets are listed in
 | `src/profiles/`  | The pictures players choose from                                                   |
 | `src/store/`     | Players, games and puzzle results, kept in IndexedDB                               |
 | `src/pwa/`       | Offline status, updates and installing                                             |
+| `src/remote/`    | Families and syncing. Nothing else talks to the server                             |
+| `worker/`        | The server: families, access and conflicts                                         |
 | `scripts/`       | Draws the app icons (`node scripts/icons.ts`), measures levels, makes puzzle packs |
 | `src/ui/`        | Screens, dialogs and the two themes                                                |
 

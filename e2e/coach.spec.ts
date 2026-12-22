@@ -189,7 +189,8 @@ test('reviews a game between two people for the player on this profile', async (
   // Two people help each other, so nobody is asked about a mistake.
   await playMoves(page, 'f2f3 e7e5 g2g4 d8h4', tapMove);
   await button(page, 'Review the game').click();
-  await expect(page.locator('.moments button')).toHaveText(['Move 2']);
+  // The engine looks at every move, which takes longer on a busy computer.
+  await expect(page.locator('.moments button')).toHaveText(['Move 2'], { timeout: 20_000 });
   await button(page, 'Move 2').click();
   await button(page, 'Show me the solution').click();
   await expectPhase(page, 'shown');

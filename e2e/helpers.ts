@@ -37,13 +37,12 @@ export async function openSettings(page: Page, section: 'Player' | 'Help' | 'Boa
   await button(page, section).click();
 }
 
-/** Answers the question that keeps children out. */
+/** Answers the question that keeps children out, in any language. */
 export async function passParentCheck(page: Page) {
-  const question = page.getByLabel('For parents');
   const label = await page.locator('.parent-check label').innerText();
   const [a, b] = [...label.matchAll(/\d+/g)].map(Number);
-  await question.fill(String((a ?? 0) * (b ?? 0)));
-  await button(page, 'Open').click();
+  await page.locator('.parent-check input').fill(String((a ?? 0) * (b ?? 0)));
+  await page.locator('.parent-check button').click();
 }
 
 /** Starts a game for two from the home screen. */

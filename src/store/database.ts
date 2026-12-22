@@ -3,6 +3,7 @@ import type { GameResult } from '../game';
 import type { Locale } from '../i18n';
 import type { AvatarName } from '../profiles/avatars';
 import type { PuzzleTheme } from '../puzzles';
+import type { Kind, Membership } from '../remote/protocol';
 import { AID_DEFAULTS, type Aid, type BoardView, type Switch, type Theme } from '../settings';
 
 /** What each player likes. It follows them, not the device. */
@@ -18,6 +19,8 @@ export interface Profile extends Preferences {
   avatar: AvatarName;
   createdAt: number;
   updatedAt: number;
+  /** When each choice was last changed, so that two devices can change different ones. */
+  changedAt?: Record<string, number>;
 }
 
 export interface SavedGame {
@@ -52,6 +55,32 @@ export interface PuzzleAttempt {
   attemptedAt: number;
 }
 
+/** The family this device belongs to. There is at most one. */
+export interface FamilyLink extends Membership {
+  id: 'family';
+  /** The latest version received from the server. */
+  cursor: number;
+  /** When everything here was last shared, or null when that has not happened yet. */
+  syncedAt: number | null;
+  /** The server no longer knows this device: the family has a new code or was deleted. */
+  removed?: boolean;
+}
+
+/** Something that still has to be sent to the rest of the family. */
+export interface Unsent {
+  key: string;
+  kind: Kind;
+  id: string;
+  /** Different for every change, to notice one made while an earlier one is being sent. */
+  stamp: string;
+}
+
+/** Which version of a player, game or attempt this device started from. */
+export interface Revision {
+  key: string;
+  seq: number;
+}
+
 /**
  * Everything is kept on the device. Ids are random and unique everywhere, so games made
  * offline on two devices can later be combined without one replacing the other.
@@ -60,6 +89,9 @@ export class Database extends Dexie {
   profiles!: EntityTable<Profile, 'id'>;
   games!: EntityTable<SavedGame, 'id'>;
   puzzleAttempts!: EntityTable<PuzzleAttempt, 'id'>;
+  family!: EntityTable<FamilyLink, 'id'>;
+  unsent!: EntityTable<Unsent, 'key'>;
+  revisions!: EntityTable<Revision, 'key'>;
 
   constructor(name = 'chess') {
     super(name);
@@ -77,6 +109,7 @@ export class Database extends Dexie {
           Object.assign(profile, { ...AID_DEFAULTS, ...profile });
         }),
     );
+    this.version(4).stores({ family: 'id', unsent: 'key', revisions: 'key' });
   }
 }
 

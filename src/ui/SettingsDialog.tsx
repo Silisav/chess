@@ -12,11 +12,12 @@ import {
   useAid,
   useSetting,
 } from '../settings';
-import { deleteProfile, type Profile, updateProfile } from '../store';
+import { deleteProfile, type Profile, updateProfile, useFamilyLink } from '../store';
 import { AvatarChoice } from './AvatarChoice';
 import { Choice } from './Choice';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Dialog } from './Dialog';
+import { FamilySection } from './FamilySection';
 import { Icon } from './Icon';
 import { LanguageChoice } from './LanguageChoice';
 import { NameField } from './NameField';
@@ -86,6 +87,7 @@ function ParentsSection({ profile }: { profile: Profile }) {
   const { offlineReady } = usePwa();
   const [passed, setPassed] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const link = useFamilyLink();
   return (
     <>
       <p className="offline" data-ready={offlineReady}>
@@ -93,12 +95,15 @@ function ParentsSection({ profile }: { profile: Profile }) {
         {t(offlineReady ? 'offline.ready' : 'offline.notReady')}
       </p>
       {passed ? (
-        <div className="toggles">
-          <AidToggle aid="unlocking" />
-          <button type="button" className="button-danger" onClick={() => setDeleting(true)}>
-            {t('profile.delete')}
-          </button>
-        </div>
+        <>
+          <FamilySection profileId={profile.id} />
+          <div className="toggles">
+            <AidToggle aid="unlocking" />
+            <button type="button" className="button-danger" onClick={() => setDeleting(true)}>
+              {t('profile.delete')}
+            </button>
+          </div>
+        </>
       ) : (
         <ParentCheck onPass={() => setPassed(true)} />
       )}
@@ -127,6 +132,7 @@ function ParentsSection({ profile }: { profile: Profile }) {
           }}
         >
           {t('profile.deleteWarning')}
+          {link && !link.removed && ` ${t('family.deletePlayer')}`}
         </ConfirmDialog>
       )}
     </>

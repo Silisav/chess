@@ -1,0 +1,24 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  // The app and its server for local use and browser tests. Never deployed. The same as
+  // the real one, except that many families may be made from one address.
+  "name": "skaki-test",
+  "compatibility_date": "2026-12-17",
+  "main": "../worker/index.ts",
+  "dev": { "port": 4173 },
+  "send_metrics": false,
+  "assets": { "directory": "../dist", "not_found_handling": "none" },
+  "durable_objects": {
+    "bindings": [
+      { "name": "FAMILY", "class_name": "Family" },
+      { "name": "FAMILY_CODE", "class_name": "FamilyCode" }
+    ]
+  },
+  "exports": {
+    "Family": { "type": "durable-object", "storage": "sqlite" },
+    "FamilyCode": { "type": "durable-object", "storage": "sqlite" }
+  },
+  "ratelimits": [
+    { "name": "JOIN_LIMIT", "namespace_id": "1", "simple": { "limit": 100000, "period": 60 } }
+  ]
+}

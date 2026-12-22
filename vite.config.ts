@@ -15,7 +15,7 @@ export default defineConfig({
         // Without this, the first visit would only be ready offline after a reload.
         clientsClaim: true,
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [/\.txt$/],
+        navigateFallbackDenylist: [/\.txt$/, /^\/api\//],
         cleanupOutdatedCaches: true,
       },
       manifest: {
@@ -43,11 +43,13 @@ export default defineConfig({
       },
     }),
   ],
+  // While developing, `npm run preview` answers for the server.
+  server: { proxy: { '/api': 'http://localhost:4173' } },
   build: {
     // The licences of everything shipped, linked from the settings screen.
     license: { fileName: 'licences.txt' },
   },
   test: {
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['{src,worker}/**/*.test.ts'],
   },
 });

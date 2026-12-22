@@ -673,7 +673,7 @@
 }
 
 /* The same height for every section, so that the buttons above stay in place. */
-.settings .dialog-body {
+.settings > .dialog-body {
   min-height: min(33rem, 100dvh - 2rem);
 }
 
@@ -725,7 +725,7 @@
     font-size: 0.875rem;
   }
 
-  .settings .dialog-body {
+  .settings > .dialog-body {
     min-height: calc(100dvh - 2rem);
   }
 

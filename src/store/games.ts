@@ -1,5 +1,6 @@
 import type { Color, GameSession } from '../game';
 import { type Database, database, type SavedGame } from './database';
+import { note, noting } from './unsent';
 
 interface NewGame {
   startedBy: string;
@@ -28,13 +29,15 @@ export async function createGame(
     updatedAt: now,
     finishedAt: null,
   };
-  await db.transaction('rw', db.games, async () => {
+  await db.transaction('rw', [db.games, ...noting(db)], async () => {
     // Games that were opened but never played would only clutter the list.
-    await db.games
+    const unplayed = await db.games
       .where('profileIds')
       .equals(startedBy)
       .filter(({ moveCount }) => moveCount === 0)
-      .delete();
+      .primaryKeys();
+    await db.games.bulkDelete(unplayed);
+    await note(db, 'game', unplayed);
     await db.games.add(game);
   });
   return game;
@@ -46,18 +49,27 @@ export const getGame = (id: string, db: Database = database) => db.games.get(id)
 export async function saveGame(id: string, session: GameSession, db: Database = database) {
   const { moves, result } = session.getState();
   const now = Date.now();
-  const updated = await db.games.update(id, {
+  const changes = {
     pgn: session.toPgn(),
     moveCount: moves.length,
     result,
     updatedAt: now,
     finishedAt: result === '*' ? null : now,
+  };
+  await db.transaction('rw', [db.games, ...noting(db)], async () => {
+    const updated = await db.games.update(id, changes);
+    if (!updated) throw new Error('The game is no longer on this device');
+    await note(db, 'game', [id]);
   });
-  if (!updated) throw new Error('The game is no longer on this device');
 }
 
 /** Only for games that are not over. Finished ones count for stars and open opponents. */
-export const deleteGame = (id: string, db: Database = database) => db.games.delete(id);
+export async function deleteGame(id: string, db: Database = database) {
+  await db.transaction('rw', [db.games, ...noting(db)], async () => {
+    await db.games.delete(id);
+    await note(db, 'game', [id]);
+  });
+}
 
 /** A player's games that have at least one move, most recently played first. */
 export async function listGames(profileId: string, db: Database = database) {

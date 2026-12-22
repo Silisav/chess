@@ -334,6 +334,81 @@
   font-weight: 700;
 }
 
+.family {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.family :is(h3, p) {
+  margin: 0;
+}
+
+.family h3 {
+  font-size: 1.125rem;
+}
+
+.family-code {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 0.75rem 0.5rem;
+  border-radius: var(--radius);
+  background: var(--color-active);
+}
+
+/* Meant to be copied to another device. */
+.family-code strong {
+  font-size: 1.625rem;
+  font-variant-numeric: tabular-nums;
+  user-select: all;
+  white-space: nowrap;
+}
+
+.family-note {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.family-buttons {
+  display: grid;
+  gap: 0.5rem;
+}
+
+@media (min-width: 480px) {
+  .family-buttons {
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  }
+}
+
+.form-problem {
+  margin: 0;
+  color: #a30d12;
+  font-weight: 700;
+}
+
+.form-problem:empty {
+  display: none;
+}
+
+.same-player {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  text-align: center;
+}
+
+.same-player > div {
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  gap: 0.25rem;
+}
+
+.same-player .avatar {
+  font-size: 3.5rem;
+}
+
 .opponents {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

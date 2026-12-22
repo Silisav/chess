@@ -44,6 +44,8 @@ export function Dialog({ title, onClose, className = '', children }: DialogProps
       className={`dialog ${className}`}
       aria-labelledby={titleId}
       onCancel={(event) => {
+        // Escape in a window on top of this one is not meant for this one.
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         onClose();
       }}

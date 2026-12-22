@@ -6,10 +6,27 @@
   "name": "skaki",
   "compatibility_date": "2026-12-17",
   "workers_dev": true,
+  "send_metrics": false,
+  // Only answers when no file of the app matches, which is for /api and missing files.
+  "main": "./worker/index.ts",
   "assets": {
     "directory": "./dist",
     // The app has one address, so a missing file must be reported as missing. Sending the
     // page instead would let a visit during a release save it in place of a script.
     "not_found_handling": "none"
-  }
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "FAMILY", "class_name": "Family" },
+      { "name": "FAMILY_CODE", "class_name": "FamilyCode" }
+    ]
+  },
+  // Removing or renaming a class here deletes what every family has stored.
+  "exports": {
+    "Family": { "type": "durable-object", "storage": "sqlite" },
+    "FamilyCode": { "type": "durable-object", "storage": "sqlite" }
+  },
+  "ratelimits": [
+    { "name": "JOIN_LIMIT", "namespace_id": "1", "simple": { "limit": 10, "period": 60 } }
+  ]
 }
