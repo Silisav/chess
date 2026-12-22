@@ -51,9 +51,6 @@ export function Notices({ beforeFirstPlayer = false }: { beforeFirstPlayer?: boo
               {t('install.open')}
             </li>
           </ol>
-          <button type="button" className="button-primary" onClick={() => setGuideOpen(false)}>
-            {t('action.close')}
-          </button>
         </Dialog>
       )}
     </>

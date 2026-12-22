@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Board } from '../board';
-import { type Color, type GameSession, GameSession as Session } from '../game';
+import { type Color, type GameSession, opposite, GameSession as Session } from '../game';
 import { useI18n } from '../i18n';
 import { describeMove } from '../i18n/describe';
 import type { Profile, SavedGame } from '../store';
@@ -10,6 +10,7 @@ import { MomentScreen } from './MomentScreen';
 import { MoveList } from './MoveList';
 import { PlayerBar } from './PlayerBar';
 import { findPlayers } from './players';
+import { TopBar } from './TopBar';
 import { useReview } from './useReview';
 
 interface ReviewScreenProps {
@@ -49,6 +50,7 @@ export function ReviewScreen({ game, session, profile, profiles, onClose }: Revi
     return (
       <MomentScreen
         key={moment.ply}
+        profile={profile}
         moves={moves}
         moment={moment}
         name={nameOf(moment.ply)}
@@ -76,10 +78,9 @@ export function ReviewScreen({ game, session, profile, profiles, onClose }: Revi
   return (
     <main className="game" data-ply={ply} data-review={review.kind}>
       <h1 className="visually-hidden">{t('review.title')}</h1>
-      <PlayerBar
-        color={color === 'white' ? 'black' : 'white'}
-        player={players[color === 'white' ? 'black' : 'white']}
-      />
+      <TopBar profile={profile} onBack={onClose}>
+        <PlayerBar color={opposite(color)} player={players[opposite(color)]} />
+      </TopBar>
       <Board
         state={state}
         orientation={color}
@@ -130,10 +131,6 @@ export function ReviewScreen({ game, session, profile, profiles, onClose }: Revi
         <button type="button" disabled={ply === moves.length} onClick={() => setPly(ply + 1)}>
           <Icon name="forward" />
           {t('review.later')}
-        </button>
-        <button type="button" onClick={onClose}>
-          <Icon name="close" />
-          {t('action.close')}
         </button>
       </div>
       <p className="visually-hidden" aria-live="polite" data-testid="announcement">

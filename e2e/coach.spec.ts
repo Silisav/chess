@@ -7,6 +7,8 @@ import {
   expectPhase,
   moveCount,
   openApp,
+  openSettings,
+  passParentCheck,
   playMoves,
   saveComputerGame,
   solvePuzzle,
@@ -81,7 +83,7 @@ test('asks before a move that allows mate', async ({ page }) => {
 test('switches each aid on and off for one player', async ({ page }) => {
   await openPosition(page, '1. e4 d5 2. Qh5 a6');
   await expect(square(page, 'e4')).toHaveAccessibleName('e4, pawn, White');
-  await button(page, 'Settings').click();
+  await openSettings(page, 'Help');
   await aid(page, 'Show my pieces under attack').click();
   await aid(page, 'Hints').click();
   await aid(page, 'Warning before a mistake').click();
@@ -95,14 +97,17 @@ test('switches each aid on and off for one player', async ({ page }) => {
   // The queen is lost, and nobody asks.
   await playMoves(page, 'h5h7', tapMove);
 
-  await button(page, 'Home').click();
+  await button(page, 'Back').click();
   await button(page, 'Switch player').click();
   await addPlayer(page, 'Nikos', 'owl');
-  await button(page, 'Settings').click();
+  await openSettings(page, 'Help');
   await expect(aid(page, 'Hints')).toBeChecked();
   await expect(aid(page, 'Show my pieces under attack')).not.toBeChecked();
-  await aid(page, 'Opponents open one by one').click();
   await aid(page, 'Review mistakes after a game').click();
+  await button(page, 'Parents').click();
+  await expect(aid(page, 'Opponents open one by one')).toBeHidden();
+  await passParentCheck(page);
+  await aid(page, 'Opponents open one by one').click();
   await page.keyboard.press('Escape');
   await button(page, 'Play the computer').click();
   await expect(page.getByRole('button', { name: 'Drago, level 8' })).toBeEnabled();
@@ -112,12 +117,15 @@ test('switches each aid on and off for one player', async ({ page }) => {
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(button(page, 'Review the game')).toBeHidden();
 
-  await page.goBack();
+  await button(page, 'Close').click();
+  await button(page, 'Back').click();
   await button(page, 'Switch player').click();
   await button(page, 'Anna').click();
-  await button(page, 'Settings').click();
+  await openSettings(page, 'Help');
   await expect(aid(page, 'Hints')).not.toBeChecked();
   await expect(aid(page, 'Show my pieces under attack')).toBeChecked();
+  await button(page, 'Parents').click();
+  await passParentCheck(page);
   await expect(aid(page, 'Opponents open one by one')).toBeChecked();
 });
 
@@ -150,11 +158,11 @@ test('finds the mistake in a game, and lets the player do better', async ({ page
   await expect(page.locator('.moments button')).toHaveText(['Move 4']);
 
   // Step through the game.
-  await button(page, 'Forward').click();
+  await button(page, 'Next').click();
   await expect(square(page, 'e4')).toHaveAccessibleName('e4, pawn, White');
-  await button(page, 'Back').click();
+  await button(page, 'Previous').click();
   await expect(square(page, 'e2')).toHaveAccessibleName('e2, pawn, White');
-  await expect(button(page, 'Back')).toBeDisabled();
+  await expect(button(page, 'Previous')).toBeDisabled();
 
   await button(page, 'Move 4').click();
   await expectPhase(page, 'play');
@@ -169,7 +177,7 @@ test('finds the mistake in a game, and lets the player do better', async ({ page
   await expectPhase(page, 'solved');
   await button(page, 'Next').click();
   await expect(button(page, 'Move 4: found')).toBeVisible();
-  await button(page, 'Close').click();
+  await button(page, 'Back').click();
   await expect(button(page, 'Review')).toBeVisible();
 });
 
@@ -203,7 +211,7 @@ test('shows stars, days in a row and progress', async ({ page }) => {
   await addPlayer(page, 'Anna');
   await button(page, 'Stars: 0 Progress').click();
   await expect(page.getByText('Solve a few puzzles to see them here.')).toBeVisible();
-  await button(page, 'Home').click();
+  await button(page, 'Back').click();
 
   await startPuzzles(page, 'Mate in 1');
   await solvePuzzle(page, tapMove);

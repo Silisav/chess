@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useI18n } from '../i18n';
 import { usePwa } from '../pwa';
 import {
@@ -11,10 +12,20 @@ import {
   useAid,
   useSetting,
 } from '../settings';
+import { deleteProfile, type Profile, updateProfile } from '../store';
+import { AvatarChoice } from './AvatarChoice';
 import { Choice } from './Choice';
+import { ConfirmDialog } from './ConfirmDialog';
 import { Dialog } from './Dialog';
+import { Icon } from './Icon';
 import { LanguageChoice } from './LanguageChoice';
+import { NameField } from './NameField';
+import { replaceWith } from './navigation';
+import { ParentCheck } from './ParentCheck';
 import { Toggle } from './Toggle';
+
+const SECTIONS = ['player', 'help', 'board', 'parents'] as const;
+type Section = (typeof SECTIONS)[number];
 
 function AidToggle({ aid }: { aid: Aid }) {
   const { t } = useI18n();
@@ -27,36 +38,70 @@ function AidToggle({ aid }: { aid: Aid }) {
   );
 }
 
-export function SettingsDialog({ onClose }: { onClose: () => void }) {
+function PlayerSection({ profile }: { profile: Profile }) {
   const { t } = useI18n();
-  const theme = useSetting(themeSetting);
-  const boardView = useSetting(boardViewSetting);
-  const { offlineReady } = usePwa();
+  const [name, setName] = useState(profile.name);
   return (
-    <Dialog title={t('action.settings')} onClose={onClose}>
-      <LanguageChoice />
+    <>
+      <NameField
+        value={name}
+        onChange={(value) => {
+          setName(value);
+          if (value.trim()) void updateProfile(profile.id, { name: value.trim() });
+        }}
+        // A player always has a name, so an empty one is not saved.
+        onBlur={() => setName(name.trim() || profile.name)}
+      />
+      <AvatarChoice
+        value={profile.avatar}
+        onChange={(avatar) => void updateProfile(profile.id, { avatar })}
+      />
+      <LanguageChoice note={t('language.player', { name: profile.name })} />
+    </>
+  );
+}
+
+function BoardSection() {
+  const { t } = useI18n();
+  return (
+    <>
       <Choice
         label={t('settings.theme')}
         options={THEMES.map((value) => ({ value, label: t(`theme.${value}`) }))}
-        value={theme}
+        value={useSetting(themeSetting)}
         onChange={themeSetting.set}
       />
       <Choice
         label={t('settings.boardView')}
         options={BOARD_VIEWS.map((value) => ({ value, label: t(`boardView.${value}`) }))}
-        value={boardView}
+        value={useSetting(boardViewSetting)}
         onChange={boardViewSetting.set}
       />
-      <fieldset className="choice toggles" aria-label={t('settings.aids')}>
-        <h3>{t('settings.aids')}</h3>
-        {AIDS.map((aid) => (
-          <AidToggle key={aid} aid={aid} />
-        ))}
-      </fieldset>
+    </>
+  );
+}
+
+function ParentsSection({ profile }: { profile: Profile }) {
+  const { t } = useI18n();
+  const { offlineReady } = usePwa();
+  const [passed, setPassed] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  return (
+    <>
       <p className="offline" data-ready={offlineReady}>
         <span aria-hidden="true">{offlineReady ? '✓' : '…'}</span>
         {t(offlineReady ? 'offline.ready' : 'offline.notReady')}
       </p>
+      {passed ? (
+        <div className="toggles">
+          <AidToggle aid="unlocking" />
+          <button type="button" className="button-danger" onClick={() => setDeleting(true)}>
+            {t('profile.delete')}
+          </button>
+        </div>
+      ) : (
+        <ParentCheck onPass={() => setPassed(true)} />
+      )}
       <details className="about">
         <summary>{t('about.title')}</summary>
         <p>{t('about.licence')}</p>
@@ -72,9 +117,51 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
           <a href="/engine/NOTICE.txt">{t('about.engineLicence')}</a>
         </p>
       </details>
-      <button type="button" className="button-primary" onClick={onClose}>
-        {t('action.close')}
-      </button>
+      {deleting && (
+        <ConfirmDialog
+          title={t('profile.deleteQuestion', { name: profile.name })}
+          onNo={() => setDeleting(false)}
+          onYes={() => {
+            replaceWith({});
+            void deleteProfile(profile.id);
+          }}
+        >
+          {t('profile.deleteWarning')}
+        </ConfirmDialog>
+      )}
+    </>
+  );
+}
+
+/** Everything about one player. Each choice is saved at once. */
+export function SettingsDialog({ profile, onClose }: { profile: Profile; onClose: () => void }) {
+  const { t } = useI18n();
+  const [section, setSection] = useState<Section>('player');
+  return (
+    <Dialog title={t('action.settings')} onClose={onClose} className="settings">
+      <div className="sections">
+        {SECTIONS.map((name) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={name === section}
+            onClick={() => setSection(name)}
+          >
+            <Icon name={name} />
+            {t(`settings.${name}`)}
+          </button>
+        ))}
+      </div>
+      {section === 'player' && <PlayerSection profile={profile} />}
+      {section === 'help' && (
+        <div className="toggles">
+          {AIDS.filter((aid) => aid !== 'unlocking').map((aid) => (
+            <AidToggle key={aid} aid={aid} />
+          ))}
+        </div>
+      )}
+      {section === 'board' && <BoardSection />}
+      {section === 'parents' && <ParentsSection profile={profile} />}
     </Dialog>
   );
 }

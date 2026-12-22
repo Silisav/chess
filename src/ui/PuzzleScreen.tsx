@@ -1,13 +1,10 @@
-import { useState } from 'react';
 import { type MessageKey, useI18n } from '../i18n';
 import { describeMove } from '../i18n/describe';
 import { STARS_FOR_A_PUZZLE } from '../progress';
 import { type Puzzle, type PuzzleSet, puzzleRating } from '../puzzles';
 import { type Profile, useAttempts } from '../store';
 import { type ExercisePhase, ExerciseScreen } from './ExerciseScreen';
-import { Icon } from './Icon';
 import { goBack } from './navigation';
-import { SettingsDialog } from './SettingsDialog';
 import { ThemePicture } from './ThemePicture';
 import { usePuzzle } from './usePuzzle';
 
@@ -33,7 +30,6 @@ export function PuzzleScreen({ puzzle, set, profile, onNext }: PuzzleScreenProps
     profile.id,
   );
   const attempts = useAttempts(profile.id);
-  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const rating = attempts && puzzleRating(attempts);
   const before = attempts && puzzleRating(attempts.filter(({ id }) => id !== attempt.id));
@@ -47,6 +43,7 @@ export function PuzzleScreen({ puzzle, set, profile, onNext }: PuzzleScreenProps
   return (
     <ExerciseScreen
       id={puzzle.id}
+      profile={profile}
       title={t('puzzles.title')}
       picture={<ThemePicture set={set} />}
       name={t(`puzzles.${set}`)}
@@ -68,28 +65,13 @@ export function PuzzleScreen({ puzzle, set, profile, onNext }: PuzzleScreenProps
       onShow={actions.showSolution}
       onTryAgain={actions.tryAgain}
       onNext={onNext}
-      actions={
-        <>
-          <button
-            type="button"
-            onClick={() => goBack({ profileId: profile.id, puzzles: 'themes' })}
-          >
-            <Icon name="themes" />
-            {t('puzzles.themes')}
-          </button>
-          <button type="button" onClick={() => setSettingsOpen(true)}>
-            <Icon name="settings" />
-            {t('action.settings')}
-          </button>
-        </>
-      }
+      onBack={() => goBack({ profileId: profile.id, puzzles: 'themes' })}
     >
       {saveFailed && (
         <p className="game-problem" role="alert">
           {t('puzzles.notSaved')}
         </p>
       )}
-      {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
     </ExerciseScreen>
   );
 }

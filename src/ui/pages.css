@@ -6,7 +6,7 @@
   width: min(100%, 40rem);
   min-height: 100dvh;
   margin-inline: auto;
-  padding: max(1.25rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+  padding: max(0.5rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
     max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
 }
 
@@ -16,14 +16,30 @@
   text-align: center;
 }
 
+/* Stays in reach while the page scrolls. */
+.page .top-bar {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  justify-content: space-between;
+  margin: calc(-1 * max(0.5rem, env(safe-area-inset-top))) -0.5rem -0.75rem;
+  padding: max(0.5rem, env(safe-area-inset-top)) 0.5rem 0.5rem;
+  background: var(--color-background);
+}
+
+.page .top-bar h1 {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.5rem;
+}
+
 .saved-games h2 {
   margin: 0 0 0.5rem;
   font-size: 1.125rem;
 }
 
-.page .actions {
-  align-self: stretch;
-  margin-top: auto;
+.who {
+  justify-content: center;
 }
 
 .avatar {
@@ -70,24 +86,129 @@
   font-size: 3.5rem;
 }
 
-.button-large {
+.home-choices {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.home-choices button {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  min-height: 6rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+}
+
+:is(.robot, .home-kings, .home-choices .theme-picture) {
+  flex: none;
+  width: 4.75rem;
+  height: 4.75rem;
+}
+
+.robot {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.robot circle,
+.robot-head {
+  fill: var(--color-active);
+}
+
+.robot-face {
+  fill: var(--color-surface);
+}
+
+.robot .robot-eye {
+  fill: var(--color-text);
+  stroke: none;
+}
+
+.home-kings {
+  display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.home-kings .piece-icon {
+  flex: none;
+  width: 60%;
+  height: 60%;
+  margin-inline: -10%;
+}
+
+/* Side by side, with pictures large enough to choose by. */
+@media (min-width: 700px) {
+  .page:not(.who) {
+    width: min(100%, 52rem);
+  }
+
+  /* In the middle of the space that is left. */
+  .home .home-title,
+  .home::after {
+    content: "";
+    margin-top: auto;
+  }
+
+  .home-choices {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .home-choices button {
+    flex-direction: column;
+    justify-content: center;
+    min-height: 16rem;
+    text-align: center;
+  }
+
+  :is(.robot, .home-kings, .home-choices .theme-picture) {
+    width: 8.5rem;
+    height: 8.5rem;
+  }
+}
+
+.game-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+:is(.home-continue, .saved-game) {
+  flex: 1;
+  min-width: 0;
+}
+
+.home-continue {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
   min-height: 5rem;
   font-size: 1.25rem;
 }
 
-.button-large span {
+.home-continue > span:last-child {
+  display: grid;
+  text-align: left;
+}
+
+.home-continue small {
   font-size: 1rem;
   font-weight: 400;
 }
 
-.button-quiet {
-  border-color: transparent;
-  background: none;
-  color: #a30d12;
+.home-continue :is(.opponent-picture, .opponent-number) {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.home-continue .avatar {
+  font-size: 2.75rem;
 }
 
 .saved-games ul {
@@ -98,13 +219,12 @@
   list-style: none;
 }
 
-.saved-games button {
+.saved-game {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0 1rem;
-  width: 100%;
   text-align: left;
 }
 
@@ -156,13 +276,17 @@
   gap: 1rem;
 }
 
-.profile-form label {
-  margin-bottom: -0.5rem;
+.field {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.field label {
   font-weight: 700;
 }
 
 /* At least 16px, or Safari on iPhone zooms in when typing starts. */
-.profile-form input {
+.field input {
   min-width: 0;
   min-height: 48px;
   padding: 0.25rem 0.875rem;
@@ -174,7 +298,7 @@
   font-size: 1.25rem;
 }
 
-.profile-form input:focus-visible {
+.field input:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
@@ -275,20 +399,21 @@
 
 .puzzle-rating {
   min-height: 1.5em;
-  margin: -0.75rem 0 0;
+  margin: 0;
   color: var(--color-muted);
   text-align: center;
-}
-
-/* Four in a row, each with room for the longest word in a wide font. */
-.page:has(.themes) {
-  width: min(100%, 46rem);
 }
 
 .themes {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
   gap: 0.75rem;
+}
+
+@media (min-width: 700px) {
+  .themes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .themes button {
@@ -379,7 +504,7 @@
   line-height: 1;
 }
 
-.home-progress > span:last-child {
+.home-progress > span:nth-last-child(2) {
   margin-left: 0.5rem;
 }
 
@@ -403,4 +528,10 @@
 
 .opponent-hint {
   display: block;
+}
+
+.home-progress .icon:last-child {
+  width: 20px;
+  height: 20px;
+  margin-left: 0;
 }

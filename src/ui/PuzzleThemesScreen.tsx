@@ -1,23 +1,22 @@
-import { useState } from 'react';
 import { useI18n } from '../i18n';
 import { PUZZLE_SETS, type PuzzleSet, puzzleRating } from '../puzzles';
 import { type Profile, useAttempts } from '../store';
-import { Icon } from './Icon';
 import { goBack, goTo } from './navigation';
-import { SettingsDialog } from './SettingsDialog';
 import { ThemePicture } from './ThemePicture';
+import { TopBar } from './TopBar';
 
 /** Choosing what kind of puzzle to solve. */
 export function PuzzleThemesScreen({ profile }: { profile: Profile }) {
   const { t } = useI18n();
   const attempts = useAttempts(profile.id);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const solved = (set: PuzzleSet) =>
     attempts?.filter((attempt) => attempt.solved && attempt.theme === set).length ?? 0;
 
   return (
     <main className="page">
-      <h1>{t('puzzles.title')}</h1>
+      <TopBar profile={profile} onBack={() => goBack({ profileId: profile.id })}>
+        <h1>{t('puzzles.title')}</h1>
+      </TopBar>
       <p className="puzzle-rating">
         {attempts && t('puzzles.rating', { rating: puzzleRating(attempts) })}
       </p>
@@ -37,17 +36,6 @@ export function PuzzleThemesScreen({ profile }: { profile: Profile }) {
           );
         })}
       </div>
-      <div className="actions">
-        <button type="button" onClick={() => goBack({ profileId: profile.id })}>
-          <Icon name="home" />
-          {t('action.home')}
-        </button>
-        <button type="button" onClick={() => setSettingsOpen(true)}>
-          <Icon name="settings" />
-          {t('action.settings')}
-        </button>
-      </div>
-      {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
     </main>
   );
 }

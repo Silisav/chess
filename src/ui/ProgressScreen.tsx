@@ -3,9 +3,9 @@ import { countResults, countStars, countStreak, extremes, themeProgress } from '
 import { ratingHistory } from '../puzzles';
 import { type Profile, useAttempts, useGames } from '../store';
 import { Avatar } from './Avatar';
-import { Icon } from './Icon';
 import { goBack } from './navigation';
 import { RatingChart } from './RatingChart';
+import { TopBar } from './TopBar';
 import './progress.css';
 
 /** How a player is doing, simple enough for a parent to read at a glance. */
@@ -29,10 +29,11 @@ export function ProgressScreen({ profile }: { profile: Profile }) {
 
   return (
     <main className="page">
-      <h1 className="home-title">
-        <Avatar name={profile.avatar} />
-        {t('progress.title')}
-      </h1>
+      <TopBar profile={profile} onBack={() => goBack({ profileId: profile.id })}>
+        <h1>
+          <Avatar name={profile.avatar} /> {t('progress.title')}
+        </h1>
+      </TopBar>
       <dl className="totals">
         {totals.map(({ name, value }) => (
           <div key={name}>
@@ -86,12 +87,6 @@ export function ProgressScreen({ profile }: { profile: Profile }) {
           </ul>
         </section>
       )}
-      <div className="actions">
-        <button type="button" onClick={() => goBack({ profileId: profile.id })}>
-          <Icon name="home" />
-          {t('action.home')}
-        </button>
-      </div>
     </main>
   );
 }

@@ -54,6 +54,13 @@
   color-scheme: light;
 }
 
+/* Tablets and computers are held or placed further away, and have the room. */
+@media (min-width: 700px) and (min-height: 700px) {
+  :root {
+    font-size: 118.75%;
+  }
+}
+
 *,
 *::before,
 *::after {
@@ -97,6 +104,26 @@ button:disabled {
   background: var(--color-accent);
   color: var(--color-on-accent);
   font-weight: 700;
+}
+
+.icon-button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 3rem;
+  min-height: 3rem;
+  padding: 0.25rem;
+}
+
+.icon-button:not([aria-label]) {
+  padding-right: 0.875rem;
+}
+
+.button-danger {
+  border-color: currentColor;
+  color: #a30d12;
 }
 
 .visually-hidden {

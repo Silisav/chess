@@ -5,6 +5,8 @@ import {
   expectBoardInSync,
   openApp,
   openGame,
+  openSettings,
+  passParentCheck,
   playMoves,
   square,
   startGame,
@@ -17,6 +19,7 @@ test('gives each player their own language and look', async ({ page }) => {
   await addPlayer(page, 'Anna');
   await button(page, 'Settings').click();
   await button(page, 'Italiano').click();
+  await button(page, 'Scacchiera').click();
   await page.getByRole('button', { name: 'Classico' }).click();
   await page.keyboard.press('Escape');
   await expect(page).toHaveTitle('Scacchi');
@@ -62,9 +65,10 @@ test('lists a shared game for both players, with its result', async ({ page }) =
   await expect(page.getByTestId('player-white')).toContainText('Nikos');
   await playMoves(page, 'f2f3 e7e5 g2g4 d8h4', tapMove);
   await page.getByRole('dialog', { name: 'Anna wins!' }).press('Escape');
-  await button(page, 'Home').click();
+  await button(page, 'Back').click();
   await button(page, 'Switch player').click();
   await button(page, 'Anna').click();
+  // A finished game counts for progress, so it has no button to delete it.
   const game = page.getByRole('region', { name: 'Games' }).getByRole('button');
   await expect(game).toContainText('Nikos – Anna');
   await expect(game).toContainText('Black wins!');
@@ -79,17 +83,24 @@ test('lists a shared game for both players, with its result', async ({ page }) =
 test('changes a player, and asks before deleting one', async ({ page }) => {
   await openApp(page);
   await addPlayer(page, 'Anna');
-  await button(page, 'Edit player').click();
+  await openSettings(page, 'Player');
   await page.getByLabel('Name').fill('Άννα');
   await button(page, 'panda').click();
-  await button(page, 'Done').click();
+  // A player always has a name.
+  await page.getByLabel('Name').fill('');
+  await button(page, 'Close').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('🐼Άννα');
 
-  await button(page, 'Edit player').click();
+  await openSettings(page, 'Parents');
+  await expect(button(page, 'Delete player')).toBeHidden();
+  await page.getByLabel('For parents').fill('1');
+  await button(page, 'Open').click();
+  await expect(page.getByText('That is not right. Try again.')).toBeVisible();
+  await expect(button(page, 'Delete player')).toBeHidden();
+  await passParentCheck(page);
   await button(page, 'Delete player').click();
   await button(page, 'No').click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Άννα');
-  await button(page, 'Edit player').click();
   await button(page, 'Delete player').click();
   await button(page, 'Yes').click();
   await expect(page.getByRole('heading', { name: 'Welcome!' })).toBeVisible();
@@ -112,16 +123,16 @@ test('shows the home screen only once its games are loaded', async ({ page }) =>
   await openGame(page);
   await playMoves(page, 'e2e4', tapMove);
   await whenSaved(page);
-  // Record the first big button of every home screen that is drawn, however briefly.
+  // Record every home screen that is drawn, however briefly.
   await page.evaluate(() => {
     const first: (string | null)[] = [];
     new MutationObserver(() => {
-      const large = document.querySelector('.page > .button-large');
-      if (large) first.push(large.textContent);
+      const home = document.querySelector('.home');
+      if (home) first.push(home.textContent);
     }).observe(document.body, { childList: true, subtree: true });
     Object.assign(window, { first });
   });
-  await button(page, 'Home').click();
+  await button(page, 'Back').click();
   await expect(button(page, 'Continue Anna – Guest')).toBeVisible();
   const first = await page.evaluate(() => (window as unknown as { first: string[] }).first);
   expect(first[0]).toContain('Continue');

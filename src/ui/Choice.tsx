@@ -6,6 +6,8 @@ interface ChoiceProps<T extends string> {
   label: string;
   /** Shows the king of this colour beside the label. */
   icon?: Color;
+  /** Says what the choice applies to. */
+  note?: string;
   options: readonly { value: T; label: string; lang?: string }[];
   value: T;
   onChange: (value: T) => void;
@@ -15,6 +17,7 @@ interface ChoiceProps<T extends string> {
 export function Choice<T extends string>({
   label,
   icon,
+  note,
   options,
   value,
   onChange,
@@ -39,6 +42,7 @@ export function Choice<T extends string>({
           </button>
         ))}
       </div>
+      {note && <p className="choice-note">{note}</p>}
     </fieldset>
   );
 }

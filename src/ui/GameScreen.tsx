@@ -14,7 +14,8 @@ import { PlayerBar } from './PlayerBar';
 import { PromotionDialog } from './PromotionDialog';
 import { findPlayers } from './players';
 import { ResultDialog } from './ResultDialog';
-import { SettingsDialog } from './SettingsDialog';
+import { TopBar } from './TopBar';
+import { UnfinishedDialog } from './UnfinishedDialog';
 import { useBoardMoves } from './useBoardMoves';
 import { useCoach } from './useCoach';
 import { useComputerPlayer } from './useComputerPlayer';
@@ -81,7 +82,7 @@ export function GameScreen(props: GameScreenProps) {
   const hintsOn = useAid('hints') && computer !== null && playing;
   const reviewOn = useAid('review') && !playing;
   const moves = useBoardMoves(session, coach.play);
-  const [open, setOpen] = useState<'newGame' | 'settings'>();
+  const [open, setOpen] = useState<'newGame' | 'unfinished'>();
   const close = () => setOpen(undefined);
   const [saveFailed, setSaveFailed] = useState(false);
   const players = findPlayers(game, profiles, t);
@@ -118,12 +119,14 @@ export function GameScreen(props: GameScreenProps) {
   return (
     <main className="game">
       <h1 className="visually-hidden">{t('app.title')}</h1>
-      <PlayerBar
-        color={opposite(orientation)}
-        player={players[opposite(orientation)]}
-        state={state}
-        upsideDown={facing}
-      />
+      <TopBar profile={profile} onBack={onHome}>
+        <PlayerBar
+          color={opposite(orientation)}
+          player={players[opposite(orientation)]}
+          state={state}
+          upsideDown={facing}
+        />
+      </TopBar>
       <Board
         state={coach.shown}
         orientation={orientation}
@@ -159,7 +162,7 @@ export function GameScreen(props: GameScreenProps) {
           <Icon name="undo" />
           {t('action.undo')}
         </button>
-        {hintsOn ? (
+        {hintsOn && (
           <button
             type="button"
             disabled={state.turn === computer || coach.considering || coach.thinking}
@@ -168,27 +171,17 @@ export function GameScreen(props: GameScreenProps) {
             <Icon name="hint" />
             {t('action.hint')}
           </button>
-        ) : (
-          <button type="button" onClick={() => setOpen('newGame')}>
-            <Icon name="newGame" />
-            {t('action.newGame')}
-          </button>
         )}
-        <button type="button" onClick={onHome}>
-          <Icon name="home" />
-          {t('action.home')}
-        </button>
-        {reviewOn ? (
+        {reviewOn && (
           <button type="button" onClick={onReview}>
             <Icon name="review" />
             {t('action.review')}
           </button>
-        ) : (
-          <button type="button" onClick={() => setOpen('settings')}>
-            <Icon name="settings" />
-            {t('action.settings')}
-          </button>
         )}
+        <button type="button" onClick={() => setOpen(playing && last ? 'unfinished' : 'newGame')}>
+          <Icon name="newGame" />
+          {t('action.newGame')}
+        </button>
       </div>
       <p className="visually-hidden" aria-live="polite" data-testid="announcement">
         {spoken}
@@ -229,7 +222,14 @@ export function GameScreen(props: GameScreenProps) {
           onClose={close}
         />
       )}
-      {open === 'settings' && <SettingsDialog onClose={close} />}
+      {open === 'unfinished' && (
+        <UnfinishedDialog
+          versus={t('player.versus', { white: players.white.name, black: players.black.name })}
+          onContinue={close}
+          onNewGame={() => setOpen('newGame')}
+          onClose={close}
+        />
+      )}
       {resultVisible && !open && (
         <ResultDialog
           state={state}

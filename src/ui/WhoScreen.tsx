@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useI18n } from '../i18n';
 import { createProfile, keepStorage, type Profile } from '../store';
+import { AddPlayerDialog } from './AddPlayerDialog';
 import { Avatar } from './Avatar';
 import { Icon } from './Icon';
 import { LanguageChoice } from './LanguageChoice';
 import { Notices } from './Notices';
 import { goTo } from './navigation';
-import { ProfileDialog } from './ProfileDialog';
 import { currentPreferences } from './preferences';
 
 export function WhoScreen({ profiles }: { profiles: readonly Profile[] }) {
@@ -25,7 +25,7 @@ export function WhoScreen({ profiles }: { profiles: readonly Profile[] }) {
   }
 
   return (
-    <main className="page">
+    <main className="page who">
       <h1>{t(empty ? 'who.welcome' : 'who.title')}</h1>
       {empty && <Notices beforeFirstPlayer />}
       <div className="players">
@@ -42,14 +42,10 @@ export function WhoScreen({ profiles }: { profiles: readonly Profile[] }) {
           {t('who.add')}
         </button>
       </div>
-      <LanguageChoice />
+      <LanguageChoice note={t('language.device')} />
       {!empty && <Notices />}
       {adding && (
-        <ProfileDialog
-          title={t('who.add')}
-          onSave={(details) => void add(details)}
-          onClose={() => setAdding(false)}
-        />
+        <AddPlayerDialog onAdd={(details) => void add(details)} onClose={() => setAdding(false)} />
       )}
     </main>
   );

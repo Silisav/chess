@@ -3,6 +3,7 @@ import type { Moment } from '../coach';
 import { GameSession, type PromotionRole, type Square } from '../game';
 import { type MessageKey, useI18n } from '../i18n';
 import { describeMove } from '../i18n/describe';
+import type { Profile } from '../store';
 import { type ExercisePhase, ExerciseScreen } from './ExerciseScreen';
 import { Icon } from './Icon';
 import { useOpponentReply } from './useOpponentReply';
@@ -16,6 +17,7 @@ const MESSAGES: Record<ExercisePhase, MessageKey> = {
 };
 
 interface MomentScreenProps {
+  profile: Profile;
   /** The whole game, in the engine's notation. */
   moves: readonly string[];
   moment: Moment;
@@ -30,7 +32,7 @@ interface MomentScreenProps {
 
 /** One mistake from the player's own game. An arrow shows it until they try another move. */
 export function MomentScreen(props: MomentScreenProps) {
-  const { moves, moment, name, position, onSolved, onNext, onClose } = props;
+  const { profile, moves, moment, name, position, onSolved, onNext, onClose } = props;
   const { t } = useI18n();
   const [session] = useState(() => GameSession.fromUci(moves.slice(0, moment.ply)));
   const state = useSyncExternalStore(session.subscribe, session.getState);
@@ -64,6 +66,7 @@ export function MomentScreen(props: MomentScreenProps) {
   return (
     <ExerciseScreen
       id={`move-${moment.ply}`}
+      profile={profile}
       title={t('review.title')}
       picture={<Icon name="review" />}
       name={name}
@@ -83,12 +86,7 @@ export function MomentScreen(props: MomentScreenProps) {
       }}
       onTryAgain={takeBack}
       onNext={onNext}
-      actions={
-        <button type="button" onClick={onClose}>
-          <Icon name="close" />
-          {t('action.close')}
-        </button>
-      }
+      onBack={onClose}
     />
   );
 }

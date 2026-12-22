@@ -8,6 +8,7 @@
   --pad-right: max(var(--pad), env(safe-area-inset-right));
   --pad-bottom: max(var(--pad), env(safe-area-inset-bottom));
   --pad-left: max(var(--pad), env(safe-area-inset-left));
+  --top: 56px;
   --player: 48px;
   --actions: 64px;
   --moves: 76px;
@@ -20,7 +21,7 @@
     100dvh -
     var(--pad-top) -
     var(--pad-bottom) -
-    2 *
+    var(--top) -
     var(--player) -
     var(--actions) -
     var(--moves)
@@ -30,7 +31,7 @@
   position: relative;
   display: grid;
   grid-template:
-    "top" var(--player)
+    "top" var(--top)
     "board" auto
     "bottom" var(--player)
     "moves" minmax(0, 1fr)
@@ -40,6 +41,19 @@
   height: 100dvh;
   padding: var(--pad-top) var(--pad-right) var(--pad-bottom) var(--pad-left);
   overflow: hidden;
+}
+
+/* Puzzles have no buttons at the bottom, so the space goes to the next step. */
+.game:not(:has(.actions)) {
+  --actions: 0px;
+}
+
+@media (min-width: 700px) and (min-height: 700px) {
+  .game {
+    --top: 68px;
+    --player: 56px;
+    --actions: 80px;
+  }
 }
 
 /* Whole-pixel squares keep the pieces and lines sharp. */
@@ -55,7 +69,8 @@
     --pad: 0px;
   }
 
-  .player,
+  .top-bar,
+  .board ~ .player,
   .moves,
   .actions {
     margin-inline: 0.5rem;
@@ -68,7 +83,7 @@
       100dvh -
       var(--pad-top) -
       var(--pad-bottom) -
-      2 *
+      var(--top) -
       var(--player),
       100vw -
       var(--pad-left) -
@@ -78,7 +93,7 @@
     );
 
     grid-template:
-      "top moves" var(--player)
+      "top moves" var(--top)
       "board moves" var(--board-size)
       "bottom actions" var(--player)
       / var(--board-size) minmax(var(--side), 24rem);
@@ -108,8 +123,17 @@
   font-weight: 700;
 }
 
-.player:first-of-type {
+.top-bar {
+  display: flex;
   grid-area: top;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.top-bar .player {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
 }
 
 .board {
@@ -184,6 +208,12 @@
   background: var(--color-surface);
 }
 
+/* Before the first move there is nothing to frame. */
+.moves:not(:has(li)) {
+  border-color: transparent;
+  background: none;
+}
+
 @media (min-aspect-ratio: 1 / 1) {
   .moves {
     margin-block: 4px 16px;
@@ -224,11 +254,23 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 56px;
+  height: 3.5rem;
   padding: 0.125rem;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   line-height: 1.1;
   overflow-wrap: anywhere;
+}
+
+/* Three buttons beside the board have less room than under it. */
+@media (min-aspect-ratio: 1 / 1) {
+  .actions {
+    gap: 0.25rem;
+  }
+
+  .actions button {
+    padding-inline: 0;
+    font-size: 0.8125rem;
+  }
 }
 
 .icon {
@@ -272,9 +314,40 @@
   padding: 1.25rem;
 }
 
-.dialog h2 {
+.dialog p {
   margin: 0;
-  font-size: 1.5rem;
+}
+
+/* Always in reach, however long the window is. */
+.dialog-title {
+  display: flex;
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  align-items: center;
+  gap: 0.5rem;
+  margin: -0.75rem -0.75rem -0.25rem;
+  padding-block: 0.75rem 0.25rem;
+  background: var(--color-surface);
+}
+
+/* As wide as the button on the other side, so that the title stays in the middle. */
+.dialog-title::before {
+  content: "";
+  flex: none;
+  width: 3rem;
+}
+
+.dialog-title .icon-button {
+  border-color: transparent;
+}
+
+.dialog h2 {
+  outline: none;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.375rem;
   text-align: center;
 }
 
@@ -308,10 +381,6 @@
   text-align: center;
 }
 
-.result p {
-  margin: 0;
-}
-
 .result-pieces .piece-icon {
   width: 112px;
   height: 112px;
@@ -341,6 +410,12 @@
 
 .choice-options button {
   flex: 1 1 auto;
+}
+
+.choice .choice-note {
+  margin-top: 0.5rem;
+  color: var(--color-muted);
+  font-size: 0.875rem;
 }
 
 /* Filled and bold, so the chosen one does not rely on colour alone. */
@@ -417,6 +492,11 @@
   .next-step {
     align-content: end;
     margin-block: 4px 16px;
+  }
+
+  .game:not(:has(.actions)) .next-step {
+    grid-row-end: -1;
+    margin-bottom: 4px;
   }
 }
 
@@ -586,4 +666,97 @@
 .toggle[aria-checked="true"] .toggle-track::before {
   margin-left: auto;
   background: var(--color-on-accent);
+}
+
+.settings {
+  width: min(32rem, 100vw - 2rem);
+}
+
+/* The same height for every section, so that the buttons above stay in place. */
+.settings .dialog-body {
+  min-height: min(33rem, 100dvh - 2rem);
+}
+
+.sections {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.sections button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.375rem 0;
+  font-size: 0.8125rem;
+}
+
+.sections button[aria-pressed="true"] {
+  border-width: 3px;
+  border-color: var(--color-accent);
+  background: var(--color-active);
+  font-weight: 700;
+}
+
+.parent-check {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 0.5rem;
+  align-items: end;
+}
+
+.parent-check p {
+  grid-column: 1 / -1;
+  min-height: 1.5em;
+  color: #a30d12;
+}
+
+@media (max-width: 480px) {
+  /* The longest names do not fit four in a row. */
+  .sections {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sections button {
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.375rem;
+    font-size: 0.875rem;
+  }
+
+  .settings .dialog-body {
+    min-height: calc(100dvh - 2rem);
+  }
+
+  /* Between two buttons there is no room for a name and a status side by side. */
+  .top-bar .player:has(.player-status) {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    gap: 0;
+    line-height: 1.15;
+  }
+
+  .top-bar .player:has(.player-status) > :first-child,
+  .top-bar .player:has(.player-status) > :nth-child(2):not(.player-name) {
+    grid-row: 1 / 3;
+    margin-right: 0.5rem;
+  }
+
+  .top-bar .player:has(.player-status) .player-name {
+    grid-area: 1 / 3;
+    align-self: end;
+    font-size: 1rem;
+  }
+
+  /* It was on the button that led here. The longest names need its place. */
+  .top-bar .player > .theme-picture {
+    display: none;
+  }
+
+  .top-bar .player .player-status {
+    grid-area: 2 / 3;
+    align-self: start;
+    margin: 0;
+  }
 }

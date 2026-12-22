@@ -5,7 +5,15 @@ import { GameSession } from '../game';
 import type { Puzzle } from '../puzzles';
 import { AID_DEFAULTS } from '../settings';
 import { Database } from './database';
-import { computerColor, countWins, createGame, getGame, listGames, saveGame } from './games';
+import {
+  computerColor,
+  countWins,
+  createGame,
+  deleteGame,
+  getGame,
+  listGames,
+  saveGame,
+} from './games';
 import { createProfile, deleteProfile, listProfiles, updateProfile } from './profiles';
 import { createAttempt, listAttempts, saveAttempt } from './puzzles';
 
@@ -61,6 +69,16 @@ describe('profiles', () => {
 });
 
 describe('games', () => {
+  it('can be deleted one at a time', async () => {
+    const anna = await player('Anna');
+    const [first, second] = [
+      await playedGame(anna.id, anna.id, null),
+      await playedGame(anna.id, anna.id, null),
+    ];
+    await deleteGame(first, db);
+    expect((await listGames(anna.id, db)).map(({ id }) => id)).toEqual([second]);
+  });
+
   it('can be continued after closing the app', async () => {
     const anna = await player('Anna');
     const id = await playedGame(anna.id, anna.id, null);

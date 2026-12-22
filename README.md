@@ -37,7 +37,7 @@ The language can be changed at any time. Each player keeps their own.
 
 ## Offline use, saving and updates
 
-- The first visit stores the whole app on the device. Settings show when it is ready.
+- The first visit stores the whole app on the device. The settings show when it is ready, under Parents.
 - Every move is saved at once. Nothing leaves the device.
 - Saved data belongs to the web address, so the address must not change.
 - On iPhone and iPad, the installed app and Safari keep separate data. Install before adding players.
@@ -76,7 +76,8 @@ from 400 to 1600. The packs are in the repository, so this is only needed to cha
 
 ## Coaching
 
-Each player can switch every aid on or off in the settings.
+Each player can switch every aid on or off in the settings, under Help. The last one is under
+Parents, behind a multiplication, together with deleting a player.
 
 | Aid                  | At first | What it does                                                             |
 | -------------------- | -------- | ------------------------------------------------------------------------ |

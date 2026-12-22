@@ -43,7 +43,7 @@ test('solves puzzles one after another, and the rating rises', async ({ page }) 
   }
   seen.add(await puzzleId(page));
   expect(seen.size).toBe(4);
-  await button(page, 'Themes').click();
+  await button(page, 'Back').click();
   await expect(page.getByRole('button', { name: 'Fork' })).toContainText('Solved: 3');
 });
 
@@ -97,7 +97,7 @@ test('plays the solution on request, which counts as not solved', async ({ page 
   await button(page, 'Next puzzle').click();
   await expectPhase(page, 'play');
   expect(await puzzleId(page)).not.toBe(shown);
-  await button(page, 'Themes').click();
+  await button(page, 'Back').click();
   await expect(page.getByRole('button', { name: 'Mate in 2' })).not.toContainText('Solved');
 });
 
@@ -109,7 +109,7 @@ test('keeps an untried puzzle, but not one with a mistake', async ({ page }) => 
   await page.reload();
   await expectPhase(page, 'play');
   expect(await puzzleId(page)).toBe(first);
-  await button(page, 'Themes').click();
+  await button(page, 'Back').click();
   await page.getByRole('button', { name: 'A bit of everything' }).click();
   await expectPhase(page, 'play');
   expect(await puzzleId(page)).toBe(first);

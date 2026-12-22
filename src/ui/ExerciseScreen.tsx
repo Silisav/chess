@@ -2,8 +2,10 @@ import type { ReactNode } from 'react';
 import { Board, type BoardArrow } from '../board';
 import type { Color, GameSession, GameState, PromotionRole, Square } from '../game';
 import { useI18n } from '../i18n';
+import type { Profile } from '../store';
 import { Message } from './Message';
 import { PromotionDialog } from './PromotionDialog';
+import { TopBar } from './TopBar';
 import { useBoardMoves } from './useBoardMoves';
 
 /**
@@ -17,6 +19,7 @@ const TONES = { play: 'play', wrong: 'wrong', solved: 'right' } as const;
 interface ExerciseScreenProps {
   /** For tests: which puzzle or move this is. */
   id: string;
+  profile: Profile;
   title: string;
   picture?: ReactNode;
   name: string;
@@ -35,8 +38,7 @@ interface ExerciseScreenProps {
   onShow: () => void;
   onTryAgain: () => void;
   onNext: () => void;
-  /** The buttons at the bottom. */
-  actions: ReactNode;
+  onBack: () => void;
   children?: ReactNode;
 }
 
@@ -48,11 +50,13 @@ export function ExerciseScreen(props: ExerciseScreenProps) {
   return (
     <main className="game" data-puzzle={props.id} data-phase={phase}>
       <h1 className="visually-hidden">{props.title}</h1>
-      <div className="player">
-        {props.picture}
-        <span className="player-name">{props.name}</span>
-        <span className="player-status">{props.status}</span>
-      </div>
+      <TopBar profile={props.profile} onBack={props.onBack}>
+        <div className="player">
+          {props.picture}
+          <span className="player-name">{props.name}</span>
+          <span className="player-status">{props.status}</span>
+        </div>
+      </TopBar>
       <Board
         state={state}
         orientation={color}
@@ -86,7 +90,6 @@ export function ExerciseScreen(props: ExerciseScreenProps) {
           </button>
         )}
       </div>
-      <div className="actions">{props.actions}</div>
       <p className="visually-hidden" aria-live="polite" data-testid="announcement">
         {spoken && `${spoken}. `}
         {message}

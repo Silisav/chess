@@ -5,8 +5,10 @@ import {
   expectPhase,
   openApp,
   openGame,
+  openSettings,
   playMoves,
   saveComputerGame,
+  settingsButton,
   startGame,
   tapMove,
   whenSaved,
@@ -18,14 +20,14 @@ const LOST_GAME = `1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qg5 h6 5. Qg3 d6 6. Nf3 Nxe
   15. Kf1 Ng8 16. Bh6 Rc8 17. b4 Qh4 18. Bf4 Qe1#`;
 
 const languages = [
-  { code: 'el', name: 'Ελληνικά', title: 'Σκάκι', undo: 'Πίσω' },
-  { code: 'it', name: 'Italiano', title: 'Scacchi', undo: 'Indietro' },
+  { code: 'el', name: 'Ελληνικά', title: 'Σκάκι', undo: 'Αναίρεση' },
+  { code: 'it', name: 'Italiano', title: 'Scacchi', undo: 'Annulla' },
   { code: 'en', name: 'English', title: 'Chess', undo: 'Undo' },
 ];
 
 /**
  * Everything is on screen, nothing overlaps, and the buttons can be tapped and read.
- * `middle` is what stands between the board and the buttons at the bottom.
+ * `middle` is what stands between the board and the buttons at the bottom, if there are any.
  */
 async function expectGoodFit(page: Page, middle = '.moves') {
   const problems = await page.evaluate((middlePart) => {
@@ -35,9 +37,12 @@ async function expectGoodFit(page: Page, middle = '.moves') {
       found.push('the page scrolls');
     }
     const parts = [
-      ...document.querySelectorAll(`.player, .board, main > ${middlePart}, .actions`),
+      ...document.querySelectorAll(
+        `.top-bar, .board, .board ~ .player, main > ${middlePart}, .actions`,
+      ),
     ].map((element) => ({ name: element.className, box: element.getBoundingClientRect() }));
-    if (parts.length !== 5) found.push(`expected 5 parts, found ${parts.length}`);
+    const expected = document.querySelector('main[data-puzzle]') ? 4 : 5;
+    if (parts.length !== expected) found.push(`found ${parts.length} parts`);
     for (const [index, { name, box }] of parts.entries()) {
       if (box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight) {
         found.push(`${name} is off screen`);
@@ -49,7 +54,7 @@ async function expectGoodFit(page: Page, middle = '.moves') {
       }
     }
     for (const item of document.querySelectorAll<HTMLElement>(
-      '.actions button, .next-step button, .moments button, .message',
+      '.top-bar > *, .actions button, .next-step button, .moments button, .message, .player-name',
     )) {
       const text = item.textContent ?? '';
       const box = item.getBoundingClientRect();
@@ -111,7 +116,7 @@ async function expectNoCutText(page: Page, inside: string) {
 test('switches language in two taps, fits in each one, and remembers it', async ({ page }) => {
   await openGame(page);
   for (const { code, name, title, undo } of languages) {
-    await page.locator('.actions button').nth(3).tap();
+    await settingsButton(page).tap();
     await page.getByRole('dialog').getByRole('button', { name, exact: true }).tap();
     await page.keyboard.press('Escape');
     await expect(page).toHaveTitle(title);
@@ -136,13 +141,13 @@ test('fits the player and home screens in every language', async ({ page }) => {
   await addPlayer(page, 'Μαξιμιλιανός Αλ');
   await startGame(page);
   await playMoves(page, 'e2e4', tapMove);
-  await button(page, 'Home').click();
+  await button(page, 'Back').click();
   for (const { name } of languages) {
-    await page.locator('.actions button').nth(2).tap();
+    await settingsButton(page).tap();
     await button(page, name).tap();
     await page.keyboard.press('Escape');
     await expectPageFits(page);
-    await page.locator('.page > .button-large').nth(1).tap();
+    await page.locator('.home-choices button').first().tap();
     // The chosen opponent is bold with a thicker border, so each needs its own check.
     for (const opponent of await page.locator('.opponents button').all()) {
       await opponent.tap();
@@ -157,7 +162,7 @@ test('fits the puzzle screens in every language and look', async ({ page }) => {
   await addPlayer(page, 'Anna');
   await button(page, 'Puzzles').click();
   for (const { name } of languages) {
-    await page.locator('.actions button').nth(1).tap();
+    await settingsButton(page).tap();
     await button(page, name).tap();
     await page.keyboard.press('Escape');
     await expectPageFits(page);
@@ -183,14 +188,17 @@ for (const theme of ['playful', 'classic']) {
       const lower = page.locator('.actions button');
       const back = page.locator('.home-progress');
       await expect(back).toBeVisible();
-      await lower.nth(2).tap();
+      await settingsButton(page).tap();
       await button(page, name).tap();
-      await expectNoCutText(page, 'dialog');
+      for (const section of await page.locator('.sections button').all()) {
+        await section.tap();
+        await expectNoCutText(page, 'dialog');
+      }
       await page.keyboard.press('Escape');
       await expectPageFits(page);
 
       // Opponents that are still locked.
-      await page.locator('.page > .button-large').nth(1).tap();
+      await page.locator('.home-choices button').first().tap();
       await expectNoCutText(page, 'dialog');
       await page.keyboard.press('Escape');
 
@@ -201,8 +209,8 @@ for (const theme of ['playful', 'classic']) {
       await page.goBack();
 
       // A game that is going on, with a question about a move.
-      await page.locator('.page > .button-large').first().tap();
-      await expect(lower).toHaveCount(4);
+      await page.locator('.home-continue').tap();
+      await expect(lower).toHaveCount(3);
       await expectGoodFit(page);
       await tapMove(page, 'h5', 'f7');
       await expect(page.locator('.next-step button')).toHaveCount(2);
@@ -211,9 +219,9 @@ for (const theme of ['playful', 'classic']) {
 
       // A finished game and its review.
       await page.locator('.saved-games button').first().tap();
-      await expect(lower).toHaveCount(4);
+      await expect(lower).toHaveCount(3);
       await expectGoodFit(page);
-      await lower.nth(3).tap();
+      await lower.nth(1).tap();
       await expect(page.locator('.moments button')).toHaveCount(3, { timeout: 30_000 });
       await expectGoodFit(page, '.review-panel');
       await page.locator('.moments button').last().tap();
@@ -249,7 +257,7 @@ test('changes the look, keeps the game going, and remembers the choice', async (
   const playful = await picture();
   expect(playful).toContain('url(');
 
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await openSettings(page, 'Board');
   await page.getByRole('button', { name: 'Classic' }).click();
   await page.getByRole('button', { name: 'Close' }).click();
   expect(await picture()).toContain('url(');
@@ -265,7 +273,7 @@ test('changes the look, keeps the game going, and remembers the choice', async (
 
 test('credits the board, the pieces and every licence', async ({ page, request }) => {
   await openGame(page);
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await openSettings(page, 'Parents');
   await page.getByText('About this app').click();
   await expect(page.getByRole('dialog')).toContainText('Chessground');
   await expect(page.getByRole('link', { name: 'All licences' })).toBeVisible();

@@ -1,28 +1,28 @@
 import { useState } from 'react';
+import { PieceIcon } from '../board';
 import { DATE_LOCALES, useI18n } from '../i18n';
 import { countStars, countStreak } from '../progress';
-import {
-  deleteProfile,
-  type Profile,
-  type SavedGame,
-  updateProfile,
-  useAttempts,
-  useGames,
-} from '../store';
+import { deleteGame, type Profile, type SavedGame, useAttempts, useGames } from '../store';
 import { Avatar } from './Avatar';
-import { Dialog } from './Dialog';
+import { ConfirmDialog } from './ConfirmDialog';
 import { Icon } from './Icon';
 import { NewGameDialog } from './NewGameDialog';
 import { Notices } from './Notices';
-import { goBack, goTo, replaceWith } from './navigation';
+import { goBack, goTo } from './navigation';
 import { OpponentDialog } from './OpponentDialog';
-import { ProfileDialog } from './ProfileDialog';
+import { OpponentPicture } from './OpponentPicture';
 import { findPlayers } from './players';
-import { SettingsDialog } from './SettingsDialog';
+import { RobotPicture } from './RobotPicture';
+import { ThemePicture } from './ThemePicture';
+import { TopBar } from './TopBar';
+import { UnfinishedDialog } from './UnfinishedDialog';
 
 /** Older games are still stored, but a longer list would only be in the way. */
 const GAMES_SHOWN = 20;
 
+type Mode = SavedGame['mode'];
+
+/** How a game ended, in a few words. */
 function useResultText() {
   const { t } = useI18n();
   return ({ result }: SavedGame) => {
@@ -37,8 +37,10 @@ export function HomeScreen({ profile, profiles }: { profile: Profile; profiles: 
   const { locale, t } = useI18n();
   const games = useGames(profile.id);
   const attempts = useAttempts(profile.id);
-  const [open, setOpen] = useState<'computer' | 'together' | 'edit' | 'delete' | 'settings'>();
-  const close = () => setOpen(undefined);
+  /** Starting a game, after a question if another one of that kind is not over. */
+  const [starting, setStarting] = useState<{ mode: Mode; unfinished?: SavedGame | undefined }>();
+  const [deleting, setDeleting] = useState<SavedGame>();
+  const close = () => setStarting(undefined);
   const resultText = useResultText();
   // Buttons that appear a moment later would push the others away from under a finger.
   if (!games || !attempts) return null;
@@ -49,12 +51,35 @@ export function HomeScreen({ profile, profiles }: { profile: Profile; profiles: 
     const { white, black } = findPlayers(game, profiles, t);
     return t('player.versus', { white: white.name, black: black.name });
   };
+  const start = (mode: Mode) =>
+    setStarting({
+      mode,
+      unfinished: games.find((game) => game.mode === mode && game.result === '*'),
+    });
   const unfinished = games.find(({ result }) => result === '*');
   const others = games.filter((game) => game !== unfinished).slice(0, GAMES_SHOWN);
   const date = new Intl.DateTimeFormat(DATE_LOCALES[locale], { day: 'numeric', month: 'short' });
 
+  const deleteButton = (game: SavedGame) => (
+    <button
+      type="button"
+      className="icon-button"
+      aria-label={t('home.delete', { game: versus(game) })}
+      onClick={() => setDeleting(game)}
+    >
+      <Icon name="trash" />
+    </button>
+  );
+
+  function rival(game: SavedGame) {
+    const { white, black } = findPlayers(game, profiles, t);
+    const { level, avatar } = game.whiteProfileId === profile.id ? black : white;
+    return level ? <OpponentPicture level={level} /> : <Avatar name={avatar} />;
+  }
+
   return (
-    <main className="page">
+    <main className="page home">
+      <TopBar profile={profile} onBack={() => goBack({})} backLabel={t('home.switch')} />
       <h1 className="home-title">
         <Avatar name={profile.avatar} />
         <span className="player-name">{profile.name}</span>
@@ -75,105 +100,88 @@ export function HomeScreen({ profile, profiles }: { profile: Profile; profiles: 
           </>
         )}
         <span>{t('progress.title')}</span>
+        <Icon name="forward" />
       </button>
       <Notices />
       {unfinished && (
-        <button
-          type="button"
-          className="button-primary button-large"
-          onClick={() => openGame(unfinished.id)}
-        >
-          <strong>{t('home.continue')}</strong>
-          <span>{versus(unfinished)}</span>
-        </button>
+        <div className="game-row">
+          <button
+            type="button"
+            className="button-primary home-continue"
+            onClick={() => openGame(unfinished.id)}
+          >
+            {rival(unfinished)}
+            <span>
+              <strong>{t('home.continue')}</strong>
+              <small>{versus(unfinished)}</small>
+            </span>
+          </button>
+          {deleteButton(unfinished)}
+        </div>
       )}
-      <button
-        type="button"
-        className={unfinished ? 'button-large' : 'button-primary button-large'}
-        onClick={() => setOpen('computer')}
-      >
-        <strong>{t('home.computer')}</strong>
-      </button>
-      <button type="button" className="button-large" onClick={() => setOpen('together')}>
-        <strong>{t('home.together')}</strong>
-      </button>
-      <button
-        type="button"
-        className="button-large"
-        onClick={() => goTo({ profileId: profile.id, puzzles: 'themes' })}
-      >
-        <strong>{t('puzzles.title')}</strong>
-      </button>
+      <div className="home-choices">
+        <button type="button" onClick={() => start('computer')}>
+          <RobotPicture />
+          {t('home.computer')}
+        </button>
+        <button type="button" onClick={() => start('local')}>
+          <span className="home-kings" aria-hidden="true">
+            <PieceIcon color="white" piece="king" />
+            <PieceIcon color="black" piece="king" />
+          </span>
+          {t('home.together')}
+        </button>
+        <button type="button" onClick={() => goTo({ profileId: profile.id, puzzles: 'themes' })}>
+          <ThemePicture set="fork" />
+          {t('puzzles.title')}
+        </button>
+      </div>
       {others.length > 0 && (
         <section className="saved-games" aria-label={t('home.games')}>
           <h2>{t('home.games')}</h2>
           <ul>
             {others.map((game) => (
-              <li key={game.id}>
-                <button type="button" onClick={() => openGame(game.id)}>
+              <li key={game.id} className="game-row">
+                <button type="button" className="saved-game" onClick={() => openGame(game.id)}>
                   <span className="player-name">{versus(game)}</span>
                   <small>
                     {resultText(game)} · {date.format(game.updatedAt)}
                   </small>
                 </button>
+                {/* Finished games count for stars and open opponents, so they stay. */}
+                {game.result === '*' && deleteButton(game)}
               </li>
             ))}
           </ul>
         </section>
       )}
-      <div className="actions">
-        <button type="button" onClick={() => goBack({})}>
-          <Icon name="players" />
-          {t('home.switch')}
-        </button>
-        <button type="button" onClick={() => setOpen('edit')}>
-          <Icon name="edit" />
-          {t('profile.edit')}
-        </button>
-        <button type="button" onClick={() => setOpen('settings')}>
-          <Icon name="settings" />
-          {t('action.settings')}
-        </button>
-      </div>
 
-      {open === 'computer' && (
-        <OpponentDialog profileId={profile.id} games={games} onStart={openGame} onClose={close} />
-      )}
-      {open === 'together' && (
-        <NewGameDialog profile={profile} profiles={profiles} onStart={openGame} onClose={close} />
-      )}
-      {open === 'edit' && (
-        <ProfileDialog
-          title={t('profile.edit')}
-          initial={profile}
-          onSave={(details) => {
-            void updateProfile(profile.id, details);
-            close();
-          }}
-          onDelete={() => setOpen('delete')}
+      {starting?.unfinished && (
+        <UnfinishedDialog
+          versus={versus(starting.unfinished)}
+          onContinue={() => starting.unfinished && openGame(starting.unfinished.id)}
+          onNewGame={() => setStarting({ mode: starting.mode })}
           onClose={close}
         />
       )}
-      {open === 'delete' && (
-        <Dialog title={t('profile.deleteQuestion', { name: profile.name })} onClose={close}>
-          <p>{t('profile.deleteWarning')}</p>
-          <div className="dialog-buttons">
-            <button type="button" className="button-primary" onClick={close}>
-              {t('dialog.no')}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                replaceWith({});
-                void deleteProfile(profile.id);
-              }}
-            >
-              {t('dialog.yes')}
-            </button>
-          </div>
-        </Dialog>
+      {starting?.mode === 'computer' && !starting.unfinished && (
+        <OpponentDialog profileId={profile.id} games={games} onStart={openGame} onClose={close} />
       )}
-      {open === 'settings' && <SettingsDialog onClose={close} />}
+      {starting?.mode === 'local' && !starting.unfinished && (
+        <NewGameDialog profile={profile} profiles={profiles} onStart={openGame} onClose={close} />
+      )}
+      {deleting && (
+        <ConfirmDialog
+          title={t('home.deleteQuestion')}
+          onNo={() => setDeleting(undefined)}
+          onYes={() => {
+            void deleteGame(deleting.id);
+            setDeleting(undefined);
+          }}
+        >
+          {versus(deleting)}
+        </ConfirmDialog>
+      )}
     </main>
   );
 }

@@ -4,7 +4,7 @@ import { listProfiles } from './profiles';
 import { listAttempts } from './puzzles';
 
 export type { Preferences, Profile, PuzzleAttempt, SavedGame } from './database';
-export { computerColor, countWins, createGame, getGame, saveGame } from './games';
+export { computerColor, countWins, createGame, deleteGame, getGame, saveGame } from './games';
 export { createProfile, deleteProfile, type ProfileDetails, updateProfile } from './profiles';
 export { createAttempt, listAttempts, saveAttempt } from './puzzles';
 

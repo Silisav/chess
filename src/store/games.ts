@@ -56,6 +56,9 @@ export async function saveGame(id: string, session: GameSession, db: Database = 
   if (!updated) throw new Error('The game is no longer on this device');
 }
 
+/** Only for games that are not over. Finished ones count for stars and open opponents. */
+export const deleteGame = (id: string, db: Database = database) => db.games.delete(id);
+
 /** A player's games that have at least one move, most recently played first. */
 export async function listGames(profileId: string, db: Database = database) {
   const games = await db.games.where('profileIds').equals(profileId).toArray();

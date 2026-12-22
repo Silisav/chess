@@ -7,9 +7,9 @@ import {
   type Mover,
   nextFrame,
   openGame,
+  openSettings,
   playMoves,
   square,
-  startGame,
   tapMove,
 } from './helpers';
 
@@ -136,14 +136,17 @@ test('takes moves back, and swaps colours in the next game', async ({ page }) =>
   await expectBoardInSync(page);
 
   await button(page, 'New game').click();
-  await page.keyboard.press('Escape');
+  await button(page, 'Continue').click();
   await expect(square(page, 'e4')).toHaveAccessibleName('e4, pawn, White');
-  await startGame(page, 'New game');
+  await button(page, 'New game').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'New game' }).click();
+  await button(page, 'Start!').click();
+  await expectBoardInSync(page);
   await expect(square(page, 'e2')).toHaveAccessibleName('e2, pawn, White');
   await expect(undo).toBeDisabled();
   await expect(page.getByTestId('player-black')).toContainText('Anna');
 
-  await button(page, 'Home').click();
+  await button(page, 'Back').click();
   await expect(button(page, 'Continue Anna – Guest')).toBeVisible();
 });
 
@@ -171,7 +174,7 @@ test('keeps keyboard focus on the same square when the board turns', async ({ pa
 
 test('turns the top player upside down for playing face to face', async ({ page }) => {
   await openGame(page);
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await openSettings(page, 'Board');
   await page.getByRole('button', { name: 'Face to face' }).click();
   await page.getByRole('button', { name: 'Close' }).click();
 

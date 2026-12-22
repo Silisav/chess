@@ -77,14 +77,9 @@ export function ResultDialog(props: ResultDialogProps) {
           {t('review.title')}
         </button>
       )}
-      <div className="dialog-buttons">
-        <button type="button" className="button-primary" onClick={onNewGame}>
-          {t('action.newGame')}
-        </button>
-        <button type="button" onClick={onClose}>
-          {t('action.close')}
-        </button>
-      </div>
+      <button type="button" className="button-primary" onClick={onNewGame}>
+        {t('action.newGame')}
+      </button>
     </Dialog>
   );
 }

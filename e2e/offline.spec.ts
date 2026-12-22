@@ -11,6 +11,7 @@ import {
   expectPhase,
   moveCount,
   openApp,
+  openSettings,
   playMoves,
   saveComputerGame,
   solvePuzzle,
@@ -85,7 +86,7 @@ test.afterEach(async () => {
 });
 
 async function expectReadyOffline(page: Page) {
-  await button(page, 'Settings').click();
+  await openSettings(page, 'Parents');
   await expect(page.getByText('Ready to use offline')).toBeVisible();
   await page.keyboard.press('Escape');
 }
@@ -110,7 +111,7 @@ test('opens, plays and saves after a restart with no connection', async ({
   await addPlayer(page, 'Anna');
   await startGame(page);
   await playMoves(page, 'e2e4 e7e5', tapMove);
-  await button(page, 'Home').click();
+  await button(page, 'Back').click();
   await expectReadyOffline(page);
   await context.close();
   await site.switchOff();
@@ -131,7 +132,7 @@ test('opens, plays and saves after a restart with no connection', async ({
 
   // Both sets of pieces must be stored, not only the one in use.
   for (const theme of ['Classic', 'Playful']) {
-    await button(page, 'Settings').click();
+    await openSettings(page, 'Board');
     await page.getByRole('button', { name: theme }).click();
     await page.keyboard.press('Escape');
     const loaded = await page.locator('cg-board piece').evaluateAll((pieces) =>
@@ -206,7 +207,7 @@ test('coaches after losing the connection on the very first visit', async ({ pag
   await tapMove(page, 'h5', 'f7');
   await expectPhase(page, 'solved');
   await page.goBack();
-  await button(page, 'Home').click();
+  await button(page, 'Back').click();
   await page.getByRole('button', { name: 'Progress' }).click();
   await expect(page.getByRole('heading', { name: 'Progress' })).toBeVisible();
 });
@@ -228,7 +229,7 @@ test('offers an update between games, never during one', async ({ page }) => {
   await expect(page.getByText('Update available')).toBeHidden();
   await expect(page.locator('html')).not.toHaveAttribute('data-version', '2');
 
-  await button(page, 'Home').click();
+  await button(page, 'Back').click();
   await expect(page.getByText('Update available')).toBeVisible();
   await button(page, 'Update').click();
   await expect(page.locator('html')).toHaveAttribute('data-version', '2');

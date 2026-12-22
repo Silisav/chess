@@ -28,9 +28,27 @@ export async function addPlayer(page: Page, name: string, avatar = 'fox') {
   await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
 }
 
-/** Starts a game for two, from the home screen or, with "New game", from another game. */
-export async function startGame(page: Page, from: 'Two players' | 'New game' = 'Two players') {
-  await button(page, from).click();
+/** The settings are at the top right of every screen of a player, whatever the language. */
+export const settingsButton = (page: Page) => page.locator('.top-bar > button').last();
+
+/** Opens one section of the settings. */
+export async function openSettings(page: Page, section: 'Player' | 'Help' | 'Board' | 'Parents') {
+  await button(page, 'Settings').click();
+  await button(page, section).click();
+}
+
+/** Answers the question that keeps children out. */
+export async function passParentCheck(page: Page) {
+  const question = page.getByLabel('For parents');
+  const label = await page.locator('.parent-check label').innerText();
+  const [a, b] = [...label.matchAll(/\d+/g)].map(Number);
+  await question.fill(String((a ?? 0) * (b ?? 0)));
+  await button(page, 'Open').click();
+}
+
+/** Starts a game for two from the home screen. */
+export async function startGame(page: Page) {
+  await button(page, 'Two players').click();
   await button(page, 'Start!').click();
   await expectBoardInSync(page);
 }
