@@ -1,13 +1,26 @@
 import type { Translate } from '../i18n';
-import type { Profile, SavedGame } from '../store';
+import { type OpponentLevel, opponentName } from '../opponents';
+import type { AvatarName } from '../profiles/avatars';
+import { computerColor, type Profile, type SavedGame } from '../store';
 
-/** The names to show for a game, using "guest" for anyone without a profile. */
+export interface Player {
+  name: string;
+  /** Null for a guest. */
+  avatar: AvatarName | null;
+  /** Set when this is a computer opponent. */
+  level?: OpponentLevel;
+}
+
+/** Who to show for each colour: a player, a guest without a profile, or the computer. */
 export function findPlayers(game: SavedGame, profiles: readonly Profile[], t: Translate) {
-  const find = (id: string | null) => {
+  const computer = computerColor(game);
+  const find = (color: 'white' | 'black', id: string | null): Player => {
+    if (color === computer) {
+      const level = game.opponentLevel as OpponentLevel;
+      return { name: opponentName(t, level), avatar: null, level };
+    }
     const profile = profiles.find((candidate) => candidate.id === id);
     return { name: profile?.name ?? t('player.guest'), avatar: profile?.avatar ?? null };
   };
-  return { white: find(game.whiteProfileId), black: find(game.blackProfileId) };
+  return { white: find('white', game.whiteProfileId), black: find('black', game.blackProfileId) };
 }
-
-export type Player = ReturnType<typeof findPlayers>['white'];

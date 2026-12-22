@@ -5,8 +5,8 @@ It is made for a young child who is learning, with a calm Classic look for every
 
 **Live:** <https://skaki.silisav.workers.dev>
 
-**Status:** phase 2. Two people can play a full game on one device, by touch, mouse or keyboard.
-The app installs and works offline, and keeps players and their games on the device.
+**Status:** phase 3. Play against eight computer opponents, or two people on one device, by touch,
+mouse or keyboard. The app installs and works offline, and keeps players and their games on the device.
 
 ## Run it
 
@@ -19,6 +19,7 @@ Needs Node 24 or later.
 | `npm run check`                          | Lint, type check, unit tests and production build                |
 | `npx playwright install chromium webkit` | Download the test browsers (once)                                |
 | `npm run test:e2e`                       | Browser tests at four screen sizes, against the build in `dist/` |
+| `npm run ladder`                         | Play the computer levels against each other, about a minute      |
 | `npm run format`                         | Fix formatting and import order                                  |
 
 ## Languages
@@ -40,6 +41,23 @@ The language can be changed at any time. Each player keeps their own.
 - A new version waits until someone accepts it on a screen outside a game.
 - Never change a database version in `src/store/database.ts` that has shipped. Add a new one.
 
+## Computer opponents
+
+Stockfish runs in a background worker, so the board never waits for it. Its own weakest setting is
+too strong for a beginner. So the app asks it to score every legal move and then picks one itself:
+sometimes any move at random, otherwise one that looks good to a player who misjudges positions.
+The eight levels in `src/engine/levels.ts` differ in how often and how badly that goes wrong.
+
+After changing a level, run `npm run ladder`. It fails if a level does not win most of its games
+against the one below. `npm run ladder -- 100` plays more games per pair and is more precise.
+`npm run ladder -- 40 elo` compares the top levels with Stockfish's own rated settings.
+These are games between computers, so they do not say how strong a level feels to a person.
+
+To update the engine, copy the "lite single" files from the `stockfish` npm package into
+`public/engine/`, then update the names in `src/engine/index.ts` and `scripts/ladder.ts`, and the
+version and checksums in `public/engine/NOTICE.txt`. It is not an npm dependency, because the
+package is over 200 MB.
+
 ## Deployment
 
 The app is a static site on Cloudflare Workers static assets, configured in `wrangler.jsonc`.
@@ -59,6 +77,7 @@ Versions as of December 2026. `package-lock.json` has the exact ones.
 | react, react-dom                            | 19.3.1                  | MIT               | User interface (shipped) |
 | chess.js                                    | 1.4.0                   | BSD-2-Clause      | Rules (shipped)          |
 | @lichess-org/chessground                    | 10.5.0                  | GPL-3.0-or-later  | Board (shipped)          |
+| Stockfish.js, in `public/engine/`           | 19.0.2                  | GPL-3.0           | Opponents (shipped)      |
 | dexie                                       | 4.4.7                   | Apache-2.0        | Device storage (shipped) |
 | dexie-react-hooks                           | 4.4.0                   | Apache-2.0        | Device storage (shipped) |
 | workbox-window                              | 7.4.1                   | MIT               | Offline use (shipped)    |
@@ -73,23 +92,29 @@ Versions as of December 2026. `package-lock.json` has the exact ones.
 | wrangler                                    | 4.176.2                 | MIT OR Apache-2.0 | Deployment               |
 | @types/node, @types/react, @types/react-dom | 24.19.5, 19.3.4, 19.3.0 | MIT               | Type definitions         |
 
+The app downloads about 2.5 MB in total, of which the engine is 1.9 MB.
+
 The build writes the full licence text of everything shipped to `/licences.txt`, linked from the
-settings screen. The piece sets are listed in
+settings screen, which also links to the engine's licence and source. The opponents are original
+drawings made for this app. The piece sets are listed in
 [src/board/pieces/LICENCES.md](src/board/pieces/LICENCES.md).
 
 ## Code layout
 
-| Folder          | What it does                                                                     |
-| --------------- | -------------------------------------------------------------------------------- |
-| `src/game/`     | The rules. Wraps `chess.js`; nothing else imports it                             |
-| `src/board/`    | The board and pieces. Wraps Chessground and adds keyboard and screen-reader play |
-| `src/i18n/`     | Languages, and moves and positions described in words                            |
-| `src/settings/` | Choices remembered on the device                                                 |
-| `src/profiles/` | The pictures players choose from                                                 |
-| `src/store/`    | Players and games, kept in IndexedDB on the device                               |
-| `src/pwa/`      | Offline status, updates and installing                                           |
-| `scripts/`      | Draws the app icons: `node scripts/icons.ts`                                     |
-| `src/ui/`       | Screens, dialogs and the two themes                                              |
+| Folder           | What it does                                                                     |
+| ---------------- | -------------------------------------------------------------------------------- |
+| `src/game/`      | The rules. Wraps `chess.js`; nothing else imports it                             |
+| `src/board/`     | The board and pieces. Wraps Chessground and adds keyboard and screen-reader play |
+| `src/engine/`    | Runs Stockfish and chooses a move for each level                                 |
+| `src/opponents/` | The eight opponents: names and drawings                                          |
+| `public/engine/` | The Stockfish files, unchanged                                                   |
+| `src/i18n/`      | Languages, and moves and positions described in words                            |
+| `src/settings/`  | Choices remembered on the device                                                 |
+| `src/profiles/`  | The pictures players choose from                                                 |
+| `src/store/`     | Players and games, kept in IndexedDB on the device                               |
+| `src/pwa/`       | Offline status, updates and installing                                           |
+| `scripts/`       | Draws the app icons (`node scripts/icons.ts`) and measures the computer levels   |
+| `src/ui/`        | Screens, dialogs and the two themes                                              |
 
 ## Licence
 

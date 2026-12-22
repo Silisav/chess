@@ -7,6 +7,7 @@ import { Icon } from './Icon';
 import { NewGameDialog } from './NewGameDialog';
 import { Notices } from './Notices';
 import { goBack, goTo, replaceWith } from './navigation';
+import { OpponentDialog } from './OpponentDialog';
 import { ProfileDialog } from './ProfileDialog';
 import { findPlayers } from './players';
 import { SettingsDialog } from './SettingsDialog';
@@ -29,7 +30,7 @@ function useResultText() {
 export function HomeScreen({ profile, profiles }: { profile: Profile; profiles: Profile[] }) {
   const { locale, t } = useI18n();
   const games = useGames(profile.id) ?? [];
-  const [open, setOpen] = useState<'newGame' | 'edit' | 'delete' | 'settings'>();
+  const [open, setOpen] = useState<'computer' | 'together' | 'edit' | 'delete' | 'settings'>();
   const close = () => setOpen(undefined);
   const resultText = useResultText();
 
@@ -62,9 +63,12 @@ export function HomeScreen({ profile, profiles }: { profile: Profile; profiles: 
       <button
         type="button"
         className={unfinished ? 'button-large' : 'button-primary button-large'}
-        onClick={() => setOpen('newGame')}
+        onClick={() => setOpen('computer')}
       >
-        <strong>{t('action.newGame')}</strong>
+        <strong>{t('home.computer')}</strong>
+      </button>
+      <button type="button" className="button-large" onClick={() => setOpen('together')}>
+        <strong>{t('home.together')}</strong>
       </button>
       {others.length > 0 && (
         <section className="saved-games" aria-label={t('home.games')}>
@@ -98,7 +102,10 @@ export function HomeScreen({ profile, profiles }: { profile: Profile; profiles: 
         </button>
       </div>
 
-      {open === 'newGame' && (
+      {open === 'computer' && (
+        <OpponentDialog profileId={profile.id} games={games} onStart={openGame} onClose={close} />
+      )}
+      {open === 'together' && (
         <NewGameDialog profile={profile} profiles={profiles} onStart={openGame} onClose={close} />
       )}
       {open === 'edit' && (

@@ -25,7 +25,7 @@ const ARROWS: Record<string, readonly [column: number, row: number]> = {
   ArrowDown: [0, 1],
 };
 
-function boardConfig(state: GameState, orientation: Color): Config {
+function boardConfig(state: GameState, orientation: Color, locked: boolean): Config {
   const last = state.moves.at(-1);
   return {
     fen: state.fen,
@@ -35,8 +35,8 @@ function boardConfig(state: GameState, orientation: Color): Config {
     lastMove: last ? [last.from, last.to] : [],
     animation: { enabled: !matchMedia('(prefers-reduced-motion: reduce)').matches },
     movable: {
-      color: state.turn,
-      dests: new Map([...state.destinations].map(([from, to]) => [from, [...to]])),
+      ...(!locked && { color: state.turn }),
+      dests: new Map(locked ? [] : [...state.destinations].map(([from, to]) => [from, [...to]])),
     },
   };
 }
@@ -46,6 +46,8 @@ interface BoardProps {
   orientation: Color;
   /** Draw the top player's pieces upside down, for two people facing each other. */
   facing: boolean;
+  /** Nobody can move, because the computer is thinking. */
+  locked: boolean;
   /** Change this to put the pieces back when a move was started but not played. */
   revision: number;
   onMove: (from: Square, to: Square) => void;
@@ -56,7 +58,7 @@ interface BoardProps {
  * screen-reader support, so a layer of 64 invisible buttons lies on top. The buttons let
  * taps and clicks through and drive the same selection, so both ways of playing agree.
  */
-export function Board({ state, orientation, facing, revision, onMove }: BoardProps) {
+export function Board({ state, orientation, facing, locked, revision, onMove }: BoardProps) {
   const { t } = useI18n();
   const boardRef = useRef<HTMLDivElement>(null);
   const buttonsRef = useRef<HTMLFieldSetElement>(null);
@@ -99,9 +101,9 @@ export function Board({ state, orientation, facing, revision, onMove }: BoardPro
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new revision must redraw the same state
   useLayoutEffect(() => {
     apiRef.current?.selectSquare(null);
-    apiRef.current?.set(boardConfig(state, orientation));
+    apiRef.current?.set(boardConfig(state, orientation, locked));
     readSelection();
-  }, [state, orientation, revision, readSelection]);
+  }, [state, orientation, locked, revision, readSelection]);
 
   // Turning the board reorders the buttons, which can drop keyboard focus.
   const focusedRef = useRef(false);

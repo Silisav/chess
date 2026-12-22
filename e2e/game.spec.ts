@@ -138,7 +138,7 @@ test('takes moves back, and swaps colours in the next game', async ({ page }) =>
   await button(page, 'New game').click();
   await page.keyboard.press('Escape');
   await expect(square(page, 'e4')).toHaveAccessibleName('e4, pawn, White');
-  await startGame(page);
+  await startGame(page, 'New game');
   await expect(square(page, 'e2')).toHaveAccessibleName('e2, pawn, White');
   await expect(undo).toBeDisabled();
   await expect(page.getByTestId('player-black')).toContainText('Anna');

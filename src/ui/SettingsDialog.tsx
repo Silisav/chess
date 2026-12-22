@@ -34,10 +34,13 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
         <p>{t('about.licence')}</p>
         <p>{t('about.board')}</p>
         <p>{t('about.pieces')}</p>
+        <p>{t('about.engine')}</p>
         <p>
           <a href="https://github.com/Silisav/chess">{t('about.source')}</a>
           {' · '}
           <a href="/licences.txt">{t('about.licences')}</a>
+          {' · '}
+          <a href="/engine/NOTICE.txt">{t('about.engineLicence')}</a>
         </p>
       </details>
       <button type="button" className="button-primary" onClick={onClose}>

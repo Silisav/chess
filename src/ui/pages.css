@@ -16,7 +16,7 @@
   text-align: center;
 }
 
-.page h2 {
+.saved-games h2 {
   margin: 0 0 0.5rem;
   font-size: 1.125rem;
 }
@@ -208,4 +208,60 @@
 .offline[data-ready="true"] {
   color: #17683a;
   font-weight: 700;
+}
+
+.opponents {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.opponents button {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 88px;
+  padding: 0.25rem 0;
+  font-size: 0.875rem;
+}
+
+.opponents button[aria-pressed="true"] {
+  border-width: 4px;
+  border-color: var(--color-accent);
+  background: var(--color-active);
+  font-weight: 700;
+}
+
+.opponents .opponent-picture,
+.opponents .opponent-number {
+  width: 44px;
+  height: 44px;
+}
+
+.opponents .opponent-number {
+  font-size: 1.25rem;
+}
+
+.opponent-wins {
+  position: absolute;
+  top: -0.375rem;
+  right: -0.375rem;
+  padding: 0.0625rem 0.375rem;
+  border-radius: 1rem;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.opponent-level {
+  margin: -0.5rem 0 0;
+  color: var(--color-muted);
+  text-align: center;
 }

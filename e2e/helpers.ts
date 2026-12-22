@@ -26,11 +26,46 @@ export async function addPlayer(page: Page, name: string, avatar = 'fox') {
   await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
 }
 
-export async function startGame(page: Page) {
-  await button(page, 'New game').click();
+/** Starts a game for two, from the home screen or, with "New game", from another game. */
+export async function startGame(page: Page, from: 'Two players' | 'New game' = 'Two players') {
+  await button(page, from).click();
   await button(page, 'Start!').click();
   await expectBoardInSync(page);
 }
+
+/** Starts a game against a computer opponent, such as "Pio, level 1", from the home screen. */
+export async function startComputerGame(page: Page, opponent: string, color = 'White') {
+  await button(page, 'Play the computer').click();
+  await page.getByRole('button', { name: opponent }).click();
+  await button(page, color).click();
+  await button(page, 'Start!').click();
+  await expectBoardInSync(page);
+}
+
+/**
+ * Waits for the last change to reach the disk, which takes a few milliseconds. Only a test
+ * is fast enough to reload before then. A new transaction starts once earlier ones are done.
+ */
+export const whenSaved = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('chess');
+        open.onerror = reject;
+        open.onsuccess = () => {
+          const database = open.result;
+          const all = database.transaction([...database.objectStoreNames], 'readwrite');
+          all.oncomplete = () => {
+            database.close();
+            resolve();
+          };
+        };
+      }),
+  );
+
+/** The number of moves both sides have made. */
+export const moveCount = (page: Page) =>
+  page.getByRole('region', { name: 'Moves' }).locator('.move').count();
 
 /** Opens the app and starts a game with Anna as White against a guest. */
 export async function openGame(page: Page, settings: Record<string, string> = {}) {

@@ -59,7 +59,7 @@ export function NewGameDialog({
   ];
 
   return (
-    <Dialog title={t('action.newGame')} onClose={onClose}>
+    <Dialog title={t('home.together')} onClose={onClose}>
       {(['white', 'black'] as const).map((color) => (
         <Choice
           key={color}

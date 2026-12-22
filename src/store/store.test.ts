@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameSession } from '../game';
 import { Database } from './database';
-import { createGame, getGame, listGames, saveGame } from './games';
+import { computerColor, countWins, createGame, getGame, listGames, saveGame } from './games';
 import { createProfile, deleteProfile, listProfiles, updateProfile } from './profiles';
 
 let db: Database;
@@ -99,6 +99,33 @@ describe('games', () => {
     await start();
     expect(await listGames(anna.id, db)).toEqual([]);
     expect(await db.games.count()).toBe(1);
+  });
+
+  it('against the computer count as wins only when the player won', async () => {
+    const anna = await player('Anna');
+    const finish = async (color: 'white' | 'black', level: number, moves: string) => {
+      const game = await createGame(
+        {
+          startedBy: anna.id,
+          whiteProfileId: color === 'white' ? anna.id : null,
+          blackProfileId: color === 'black' ? anna.id : null,
+          opponentLevel: level,
+        },
+        db,
+      );
+      const session = new GameSession();
+      for (const move of moves.split(' ')) session.moveUci(move);
+      await saveGame(game.id, session, db);
+      return getGame(game.id, db);
+    };
+    const blackWins = 'f2f3 e7e5 g2g4 d8h4';
+    const won = await finish('black', 1, blackWins);
+    await finish('black', 1, blackWins);
+    await finish('white', 2, blackWins);
+    await finish('white', 3, 'e2e4');
+    expect(won).toMatchObject({ mode: 'computer', opponentLevel: 1, result: '0-1' });
+    expect(won && computerColor(won)).toBe('white');
+    expect([...countWins(await listGames(anna.id, db))]).toEqual([[1, 2]]);
   });
 
   it('report an error rather than losing moves silently', async () => {

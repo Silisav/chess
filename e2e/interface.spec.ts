@@ -1,5 +1,14 @@
 import { expect, type Page, test } from '@playwright/test';
-import { addPlayer, button, openApp, openGame, playMoves, startGame, tapMove } from './helpers';
+import {
+  addPlayer,
+  button,
+  openApp,
+  openGame,
+  playMoves,
+  startGame,
+  tapMove,
+  whenSaved,
+} from './helpers';
 
 const languages = [
   { code: 'el', name: 'Ελληνικά', title: 'Σκάκι', undo: 'Πίσω' },
@@ -72,6 +81,7 @@ test('switches language in two taps, fits in each one, and remembers it', async 
     await expect(page.locator('html')).toHaveAttribute('lang', code);
     await expect(page.getByRole('button', { name: undo, exact: true })).toBeVisible();
     await expectGoodFit(page);
+    await whenSaved(page);
     await page.reload();
     await expect(page).toHaveTitle(title);
     await expectGoodFit(page);
@@ -93,6 +103,9 @@ test('fits the player and home screens in every language', async ({ page }) => {
     await button(page, name).tap();
     await page.keyboard.press('Escape');
     await expectPageFits(page);
+    await page.locator('.page > .button-large').nth(1).tap();
+    await expectPageFits(page);
+    await page.keyboard.press('Escape');
   }
 });
 
@@ -127,6 +140,8 @@ test('changes the look, keeps the game going, and remembers the choice', async (
   expect(await picture()).not.toBe(playful);
   await expect(page.getByTestId('announcement')).toContainText('e7 – e5');
   await expectGoodFit(page);
+
+  await whenSaved(page);
 
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'classic');

@@ -1,0 +1,76 @@
+import { useState } from 'react';
+import { type Color, opposite } from '../game';
+import { useI18n } from '../i18n';
+import { OPPONENT_LEVELS, type OpponentLevel, opponentName } from '../opponents';
+import { computerColor, countWins, createGame, type SavedGame } from '../store';
+import { Choice } from './Choice';
+import { Dialog } from './Dialog';
+import { OpponentPicture } from './OpponentPicture';
+
+interface OpponentDialogProps {
+  profileId: string;
+  /** The player's games, latest first. */
+  games: readonly SavedGame[];
+  onStart: (gameId: string) => void;
+  onClose: () => void;
+}
+
+/** Offers the last opponent again, with the colours swapped. */
+export function OpponentDialog({ profileId, games, onStart, onClose }: OpponentDialogProps) {
+  const { t } = useI18n();
+  const [last] = useState(() => games.find(({ mode }) => mode === 'computer'));
+  const [level, setLevel] = useState((last?.opponentLevel ?? 1) as OpponentLevel);
+  const [color, setColor] = useState<Color>((last && computerColor(last)) ?? 'white');
+  const wins = countWins(games);
+
+  async function start() {
+    const players = { [color]: profileId, [opposite(color)]: null } as Record<Color, string | null>;
+    const game = await createGame({
+      startedBy: profileId,
+      whiteProfileId: players.white,
+      blackProfileId: players.black,
+      opponentLevel: level,
+    });
+    onStart(game.id);
+  }
+
+  return (
+    <Dialog title={t('opponent.choose')} onClose={onClose}>
+      <fieldset className="opponents" aria-label={t('opponent.choose')}>
+        {OPPONENT_LEVELS.map((option) => {
+          const name = opponentName(t, option);
+          const count = wins.get(option) ?? 0;
+          const label = t('opponent.label', { name, level: String(option) });
+          return (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={option === level}
+              aria-label={
+                count > 0 ? t('opponent.wins', { opponent: label, count: String(count) }) : label
+              }
+              onClick={() => setLevel(option)}
+            >
+              <OpponentPicture level={option} />
+              <span>{name}</span>
+              {count > 0 && <span className="opponent-wins">★ {count}</span>}
+            </button>
+          );
+        })}
+      </fieldset>
+      <p className="opponent-level">{t('opponent.level', { level: String(level) })}</p>
+      <Choice
+        label={t('opponent.yourColor')}
+        options={(['white', 'black'] as const).map((value) => ({
+          value,
+          label: t(`color.${value}`),
+        }))}
+        value={color}
+        onChange={setColor}
+      />
+      <button type="button" className="button-primary" onClick={() => void start()}>
+        {t('newGame.start')}
+      </button>
+    </Dialog>
+  );
+}

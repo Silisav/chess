@@ -1,14 +1,15 @@
 import { Chess, type Move, type PieceSymbol } from 'chess.js';
-import type {
-  Color,
-  GameResult,
-  GameState,
-  GameStatus,
-  MoveRecord,
-  Piece,
-  PromotionRole,
-  Role,
-  Square,
+import {
+  type Color,
+  type GameResult,
+  type GameState,
+  type GameStatus,
+  type MoveRecord,
+  type Piece,
+  PROMOTION_ROLES,
+  type PromotionRole,
+  type Role,
+  type Square,
 } from './types';
 
 const ROLES: Record<PieceSymbol, Role> = {
@@ -149,6 +150,18 @@ export class GameSession {
     }
     this.#update();
     return true;
+  }
+
+  /** Every move so far in the engine's notation, such as `e2e4` or `e7e8q`. */
+  toUci(): string[] {
+    return this.#chess.history({ verbose: true }).map(({ lan }) => lan);
+  }
+
+  /** Plays a move in the engine's notation. Returns false if it is not legal. */
+  moveUci(text: string): boolean {
+    const [, from, to, symbol] = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/.exec(text) ?? [];
+    const promotion = PROMOTION_ROLES.find((role) => PROMOTION_SYMBOLS[role] === symbol);
+    return this.move(from as Square, to as Square, promotion);
   }
 
   /** Takes back the last move, even after the game has ended. */

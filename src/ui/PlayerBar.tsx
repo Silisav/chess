@@ -2,6 +2,7 @@ import { PieceIcon } from '../board';
 import type { Color, GameState } from '../game';
 import { useI18n } from '../i18n';
 import { Avatar } from './Avatar';
+import { OpponentPicture } from './OpponentPicture';
 import type { Player } from './players';
 
 interface PlayerBarProps {
@@ -23,9 +24,13 @@ export function PlayerBar({ color, player, state, upsideDown = false }: PlayerBa
       data-testid={`player-${color}`}
     >
       <PieceIcon color={color} piece="king" />
-      <Avatar name={player.avatar} />
+      {player.level ? <OpponentPicture level={player.level} /> : <Avatar name={player.avatar} />}
       <span className="player-name">{player.name}</span>
-      {active && !state.check && <span className="player-status">{t(`turn.${color}`)}</span>}
+      {active && !state.check && (
+        <span className="player-status">
+          {player.level ? t('opponent.thinking') : t(`turn.${color}`)}
+        </span>
+      )}
       {active && state.check && (
         <strong className="player-status player-check">{t('turn.check')}</strong>
       )}

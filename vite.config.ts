@@ -11,7 +11,9 @@ export default defineConfig({
       injectRegister: null,
       workbox: {
         // Everything the app needs is stored on the first visit. Nothing is fetched later.
-        globPatterns: ['**/*.{html,js,css,svg,png,txt,woff2}'],
+        globPatterns: ['**/*.{html,js,css,svg,png,txt,wasm,woff2}'],
+        // Without this, the first visit would only be ready offline after a reload.
+        clientsClaim: true,
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/\.txt$/],
         cleanupOutdatedCaches: true,

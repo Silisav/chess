@@ -3,7 +3,7 @@ import { listGames } from './games';
 import { listProfiles } from './profiles';
 
 export type { Preferences, Profile, SavedGame } from './database';
-export { createGame, getGame, saveGame } from './games';
+export { computerColor, countWins, createGame, getGame, saveGame } from './games';
 export { createProfile, deleteProfile, type ProfileDetails, updateProfile } from './profiles';
 
 /** Every player on this device, oldest first. Undefined while loading. */

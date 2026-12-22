@@ -8,9 +8,11 @@ import {
   addPlayer,
   button,
   expectBoardInSync,
+  moveCount,
   openApp,
   playMoves,
   square,
+  startComputerGame,
   startGame,
   tapMove,
 } from './helpers';
@@ -21,6 +23,7 @@ const TYPES: Record<string, string> = {
   '.js': 'text/javascript',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
+  '.wasm': 'application/wasm',
   '.webmanifest': 'application/manifest+json',
 };
 
@@ -146,6 +149,17 @@ test('opens, plays and saves after a restart with no connection', async ({
   await expect(square(page, 'c6')).toHaveAccessibleName('c6, knight, Black');
   expect(failed).toEqual([]);
   await context.close();
+});
+
+test('plays the computer after losing the connection on the very first visit', async ({ page }) => {
+  await openApp(page, {}, site.url);
+  await addPlayer(page, 'Anna');
+  await expectReadyOffline(page);
+  await site.switchOff();
+  await startComputerGame(page, 'Drago, level 8', 'Black');
+  await expect.poll(() => moveCount(page)).toBe(1);
+  await playMoves(page, 'a7a6', tapMove);
+  await expect.poll(() => moveCount(page)).toBe(3);
 });
 
 test('offers an update between games, never during one', async ({ page }) => {

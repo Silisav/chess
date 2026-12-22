@@ -231,3 +231,19 @@ it('tells listeners about changes until they unsubscribe', () => {
   session.undo();
   expect(listener).toHaveBeenCalledTimes(1);
 });
+
+describe("the engine's notation", () => {
+  it('describes the game and plays moves, including promotions and castling', () => {
+    const session = play(new GameSession(), 'e2e4 a7a6 e4e5 d7d5 e5d6 g8f6 g1f3 b8c6 f1c4 c8g4');
+    expect(session.moveUci('e1g1')).toBe(true);
+    for (const move of ['g4f3', 'd6c7', 'f3g2', 'c7d8n']) expect(session.moveUci(move)).toBe(true);
+    expect(session.toUci().slice(-5)).toEqual(['e1g1', 'g4f3', 'd6c7', 'f3g2', 'c7d8n']);
+    expect(session.getState().pieces.get('d8')?.role).toBe('knight');
+  });
+
+  it('refuses illegal moves and nonsense', () => {
+    const session = new GameSession();
+    for (const move of ['e2e5', '(none)', '', 'e7e8q']) expect(session.moveUci(move)).toBe(false);
+    expect(session.toUci()).toEqual([]);
+  });
+});

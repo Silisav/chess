@@ -9,6 +9,7 @@ import {
   square,
   startGame,
   tapMove,
+  whenSaved,
 } from './helpers';
 
 test('gives each player their own language and look', async ({ page }) => {
@@ -37,6 +38,7 @@ test('gives each player their own language and look', async ({ page }) => {
 test('saves after every move and continues after the app is closed', async ({ page }) => {
   await openGame(page);
   await playMoves(page, 'e2e4 e7e5 g1f3', tapMove);
+  await whenSaved(page);
   await page.close();
 
   const again = await page.context().newPage();
@@ -97,6 +99,7 @@ test('changes a player, and asks before deleting one', async ({ page }) => {
 test('follows the Back button, and stays in the game after a reload', async ({ page }) => {
   await openGame(page);
   await playMoves(page, 'e2e4', tapMove);
+  await whenSaved(page);
   await page.reload();
   await expect(square(page, 'e4')).toHaveAccessibleName('e4, pawn, White');
   await page.goBack();

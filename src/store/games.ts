@@ -1,21 +1,23 @@
-import type { GameSession } from '../game';
+import type { Color, GameSession } from '../game';
 import { type Database, database, type SavedGame } from './database';
 
 interface NewGame {
   startedBy: string;
   whiteProfileId: string | null;
   blackProfileId: string | null;
+  /** Makes this a game against the computer. */
+  opponentLevel?: number;
 }
 
 export async function createGame(
-  { startedBy, whiteProfileId, blackProfileId }: NewGame,
+  { startedBy, whiteProfileId, blackProfileId, opponentLevel }: NewGame,
   db: Database = database,
 ): Promise<SavedGame> {
   const now = Date.now();
   const players = [startedBy, whiteProfileId, blackProfileId].filter((id) => id !== null);
   const game: SavedGame = {
     id: crypto.randomUUID(),
-    mode: 'local',
+    ...(opponentLevel ? { mode: 'computer', opponentLevel } : { mode: 'local' }),
     whiteProfileId,
     blackProfileId,
     profileIds: [...new Set(players)],
@@ -58,4 +60,22 @@ export async function saveGame(id: string, session: GameSession, db: Database = 
 export async function listGames(profileId: string, db: Database = database) {
   const games = await db.games.where('profileIds').equals(profileId).toArray();
   return games.filter(({ moveCount }) => moveCount > 0).sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+/** Which colour the computer plays, or null when two people are playing. */
+export function computerColor({ mode, whiteProfileId }: SavedGame): Color | null {
+  if (mode !== 'computer') return null;
+  return whiteProfileId === null ? 'white' : 'black';
+}
+
+/** How often a player has beaten each computer opponent, counted from their games. */
+export function countWins(games: readonly SavedGame[]): ReadonlyMap<number, number> {
+  const wins = new Map<number, number>();
+  for (const game of games) {
+    const won = computerColor(game) === 'white' ? '0-1' : '1-0';
+    if (game.opponentLevel && game.result === won) {
+      wins.set(game.opponentLevel, (wins.get(game.opponentLevel) ?? 0) + 1);
+    }
+  }
+  return wins;
 }

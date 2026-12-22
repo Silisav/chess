@@ -21,9 +21,11 @@ export interface Profile extends Preferences {
 
 export interface SavedGame {
   id: string;
-  /** Two people on one device. Other modes are added in later phases. */
-  mode: 'local';
-  /** Who plays each colour. Null is a guest without a profile. */
+  /** Two people on one device, or one against the computer. */
+  mode: 'local' | 'computer';
+  /** From 1 to 8. Only in games against the computer. */
+  opponentLevel?: number;
+  /** Who plays each colour. Null is the computer, or a guest without a profile. */
   whiteProfileId: string | null;
   blackProfileId: string | null;
   /** Everyone whose list this game belongs in: the players and whoever started it. */

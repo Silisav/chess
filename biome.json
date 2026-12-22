@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!package-lock.json", "!**/*.svg"]
+    "includes": ["**", "!package-lock.json", "!**/*.svg", "!public/engine"]
   },
   "formatter": {
     "indentStyle": "space",
