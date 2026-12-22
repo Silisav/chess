@@ -2,7 +2,7 @@ import Dexie, { type EntityTable } from 'dexie';
 import type { GameResult } from '../game';
 import type { AvatarName } from '../profiles/avatars';
 import type { PuzzleTheme } from '../puzzles';
-import type { Kind, Membership } from '../remote/protocol';
+import type { Household, Match, Membership, SentKind } from '../remote/protocol';
 import { AID_DEFAULTS, type Aid, type BoardView, type Switch, type Theme } from '../settings';
 
 /** What each player likes. It follows them, unlike the language, which belongs to the device. */
@@ -23,8 +23,10 @@ export interface Profile extends Preferences {
 
 export interface SavedGame {
   id: string;
-  /** Two people on one device, or one against the computer. */
-  mode: 'local' | 'computer';
+  /** Two people on one device, one against the computer, or two people on two devices. */
+  mode: 'local' | 'computer' | 'remote';
+  /** The game this one was made from. Only in remote games, which are stored as matches. */
+  match?: Match;
   /** From 1 to 8. Only in games against the computer. */
   opponentLevel?: number;
   /** Who plays each colour. Null is the computer, or a guest without a profile. */
@@ -67,7 +69,7 @@ export interface FamilyLink extends Membership {
 /** Something that still has to be sent to the rest of the family. */
 export interface Unsent {
   key: string;
-  kind: Kind;
+  kind: SentKind;
   id: string;
   /** Different for every change, to notice one made while an earlier one is being sent. */
   stamp: string;
@@ -90,6 +92,9 @@ export class Database extends Dexie {
   family!: EntityTable<FamilyLink, 'id'>;
   unsent!: EntityTable<Unsent, 'key'>;
   revisions!: EntityTable<Revision, 'key'>;
+  /** Remote games and linked households, as the server last described them. */
+  matches!: EntityTable<Match, 'id'>;
+  households!: EntityTable<Household, 'id'>;
 
   constructor(name = 'chess') {
     super(name);
@@ -108,6 +113,10 @@ export class Database extends Dexie {
         }),
     );
     this.version(4).stores({ family: 'id', unsent: 'key', revisions: 'key' });
+    this.version(5)
+      .stores({ matches: 'id', households: 'id' })
+      // Asks for everything again, in case a remote game came by before there was a place for it.
+      .upgrade((transaction) => transaction.table('family').toCollection().modify({ cursor: 0 }));
   }
 }
 

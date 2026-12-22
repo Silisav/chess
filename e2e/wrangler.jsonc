@@ -11,12 +11,14 @@
   "durable_objects": {
     "bindings": [
       { "name": "FAMILY", "class_name": "Family" },
-      { "name": "FAMILY_CODE", "class_name": "FamilyCode" }
+      { "name": "FAMILY_CODE", "class_name": "FamilyCode" },
+      { "name": "REMOTE_GAME", "class_name": "RemoteGame" }
     ]
   },
   "exports": {
     "Family": { "type": "durable-object", "storage": "sqlite" },
-    "FamilyCode": { "type": "durable-object", "storage": "sqlite" }
+    "FamilyCode": { "type": "durable-object", "storage": "sqlite" },
+    "RemoteGame": { "type": "durable-object", "storage": "sqlite" }
   },
   "ratelimits": [
     { "name": "JOIN_LIMIT", "namespace_id": "1", "simple": { "limit": 100000, "period": 60 } }

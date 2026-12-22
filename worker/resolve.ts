@@ -1,4 +1,4 @@
-import type { Data, Kind } from '../src/remote/protocol';
+import type { Data, SentKind } from '../src/remote/protocol';
 
 export interface Current {
   data: Data | null;
@@ -38,14 +38,14 @@ function mergeProfiles(current: Data, incoming: Data, now: number): Data {
 }
 
 /** Which of two versions made apart is worth more. A result is never lost to an older copy. */
-function worth(kind: Kind, data: Data | null): number {
+function worth(kind: SentKind, data: Data | null): number {
   if (kind === 'game') return !data ? 1 : data.result === '*' ? 0 : 2;
   return !data ? 2 : data.solved === true ? 1 : 0;
 }
 
 /** Decides what the family keeps when a device sends a change. */
 export function resolve(
-  kind: Kind,
+  kind: SentKind,
   current: Current | undefined,
   incoming: Data | null,
   now: number,

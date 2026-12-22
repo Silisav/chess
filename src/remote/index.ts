@@ -9,22 +9,41 @@ import {
   type Profile,
   receive,
   updateFamily,
+  watchFamily,
   watchUnsent,
 } from '../store';
 import {
   type Problem,
   RemoteError,
+  requestAction,
   requestDelete,
   requestFamily,
+  requestHousehold,
+  requestInvite,
   requestJoin,
   requestLeave,
+  requestMatch,
   requestNewCode,
   requestSync,
+  requestUnlink,
 } from './api';
+import { createLive } from './live';
+import type { ChallengeRequest, MatchAction, Membership } from './protocol';
 import { findSamePlayers } from './samePlayers';
 
 export { type Problem, RemoteError } from './api';
-export { CODE_LENGTH } from './protocol';
+export {
+  CODE_LENGTH,
+  type Household,
+  INVITE_DAYS,
+  type Match,
+  type MatchPlayer,
+  mayOfferDraw,
+  type Person,
+  REACTIONS,
+  type Reaction,
+  turnOf,
+} from './protocol';
 
 /** Waits for the computer's reply as well, so that a move takes one request. */
 const AFTER_CHANGE_MS = 1500;
@@ -50,6 +69,21 @@ function subscribe(listener: () => void) {
 
 export const useSyncProblem = () => useSyncExternalStore(subscribe, () => problem);
 
+function subscribeOnline(listener: () => void) {
+  const stop = subscribe(listener);
+  addEventListener('online', listener);
+  addEventListener('offline', listener);
+  return () => {
+    stop();
+    removeEventListener('online', listener);
+    removeEventListener('offline', listener);
+  };
+}
+
+/** Whether games with other devices are possible now, as far as this one can tell. */
+export const useOnline = () =>
+  useSyncExternalStore(subscribeOnline, () => navigator.onLine && problem !== 'offline');
+
 /** Calls back with games that another device has changed. */
 export function watchReplacedGames(listener: (ids: readonly string[]) => void) {
   gameListeners.add(listener);
@@ -65,7 +99,11 @@ async function exchange() {
     if (!link || link.removed) return;
     const batch = await nextBatch();
     try {
-      const response = await requestSync(link, { cursor: link.cursor, changes: batch.changes });
+      const response = await requestSync(link, {
+        cursor: link.cursor,
+        changes: batch.changes,
+        matches: true,
+      });
       const replaced = await receive(link.token, batch, response);
       if (replaced === null) continue;
       if (replaced.length > 0) for (const listener of gameListeners) listener(replaced);
@@ -116,6 +154,10 @@ export function initRemote() {
     clearTimeout(timer);
     if (count > 0) timer = setTimeout(() => void sync(), AFTER_CHANGE_MS);
   });
+  const live = createLive(() => void sync());
+  watchFamily((link) =>
+    live.use(link && !link.removed ? `${link.family}.${link.token}` : undefined),
+  );
   addEventListener('online', () => void sync());
   // Both when coming back to the app and when leaving it.
   document.addEventListener('visibilitychange', () => void sync());
@@ -175,3 +217,30 @@ export async function deleteFamily() {
   await exitFamily();
   setProblem(null);
 }
+
+/** Asks the server for something, and then for what has changed because of it. */
+async function request<Answer>(task: (link: Membership) => Promise<Answer>): Promise<Answer> {
+  const link = await requireLink();
+  try {
+    return await task(link);
+  } finally {
+    // Also when it did not work, because then this device probably missed something.
+    await sync();
+  }
+}
+
+/** Invites someone to a game. If the two have one already, that is the answer. */
+export async function challenge(details: ChallengeRequest): Promise<string> {
+  // The server has to know a player who was added a moment ago.
+  await sync();
+  return (await request((link) => requestMatch(link, details))).id;
+}
+
+/** Does something in a remote game. Fails when the server does not allow it. */
+export const act = (matchId: string, profileId: string, action: MatchAction) =>
+  request((link) => requestAction(link, matchId, { profile: profileId, action }));
+
+/** A code with which another family can link itself to this one, once. */
+export const inviteHousehold = async () => (await request(requestInvite)).code;
+export const linkHousehold = (code: string) => request((link) => requestHousehold(link, code));
+export const unlinkHousehold = (id: string) => request((link) => requestUnlink(link, id));

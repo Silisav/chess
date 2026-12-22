@@ -12,7 +12,13 @@ export interface Player {
 }
 
 /** Who to show for each colour: a player, a guest without a profile, or the computer. */
-export function findPlayers(game: SavedGame, profiles: readonly Profile[], t: Translate) {
+export function findPlayers(
+  game: SavedGame,
+  profiles: readonly Profile[],
+  t: Translate,
+): { white: Player; black: Player } {
+  // Someone in another family has no profile here.
+  if (game.match) return game.match;
   const computer = computerColor(game);
   const find = (color: 'white' | 'black', id: string | null): Player => {
     if (color === computer) {

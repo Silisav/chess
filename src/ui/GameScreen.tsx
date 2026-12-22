@@ -19,9 +19,7 @@ import { UnfinishedDialog } from './UnfinishedDialog';
 import { useBoardMoves } from './useBoardMoves';
 import { useCoach } from './useCoach';
 import { useComputerPlayer } from './useComputerPlayer';
-
-/** Leaves time to see the move before the board turns or the result covers it. */
-const AFTER_MOVE_MS = 700;
+import { AFTER_MOVE_MS, useResult } from './useResult';
 
 /** Which colour sits at the bottom. Against the computer, that is always the player. */
 function useOrientation(state: GameState, computer: Color | null): Color {
@@ -34,21 +32,6 @@ function useOrientation(state: GameState, computer: Color | null): Color {
   }, [state]);
   if (computer) return opposite(computer);
   return turning ? turned : 'white';
-}
-
-/**
- * True shortly after the game ends, until dismissed or the position changes. Opening a
- * game that had already finished does not announce it again.
- */
-function useResult(state: GameState): [visible: boolean, dismiss: () => void] {
-  const [opened] = useState(state);
-  const [shownFor, setShownFor] = useState<GameState>();
-  useEffect(() => {
-    if (state.status.kind === 'playing' || state === opened) return;
-    const timer = setTimeout(() => setShownFor(state), AFTER_MOVE_MS);
-    return () => clearTimeout(timer);
-  }, [state, opened]);
-  return [shownFor === state, () => setShownFor(undefined)];
 }
 
 interface GameScreenProps {

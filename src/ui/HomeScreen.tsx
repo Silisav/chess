@@ -2,10 +2,21 @@ import { useState } from 'react';
 import { PieceIcon } from '../board';
 import { DATE_LOCALES, useI18n } from '../i18n';
 import { countStars, countStreak } from '../progress';
-import { deleteGame, type Profile, type SavedGame, useAttempts, useGames } from '../store';
+import { useOnline } from '../remote';
+import {
+  deleteGame,
+  type Profile,
+  type SavedGame,
+  useAttempts,
+  useGames,
+  useMatches,
+} from '../store';
 import { Avatar } from './Avatar';
+import { ChallengeDialog } from './ChallengeDialog';
 import { ConfirmDialog } from './ConfirmDialog';
+import { FamilyPicture } from './FamilyPicture';
 import { Icon } from './Icon';
+import { MatchList } from './MatchList';
 import { NewGameDialog } from './NewGameDialog';
 import { Notices } from './Notices';
 import { goBack, goTo } from './navigation';
@@ -37,13 +48,16 @@ export function HomeScreen({ profile, profiles }: { profile: Profile; profiles: 
   const { locale, t } = useI18n();
   const games = useGames(profile.id);
   const attempts = useAttempts(profile.id);
+  const matches = useMatches();
+  const online = useOnline();
   /** Starting a game, after a question if another one of that kind is not over. */
   const [starting, setStarting] = useState<{ mode: Mode; unfinished?: SavedGame | undefined }>();
   const [deleting, setDeleting] = useState<SavedGame>();
+  const [inviting, setInviting] = useState(false);
   const close = () => setStarting(undefined);
   const resultText = useResultText();
   // Buttons that appear a moment later would push the others away from under a finger.
-  if (!games || !attempts) return null;
+  if (!games || !attempts || !matches) return null;
   const streak = countStreak(games, attempts);
 
   const openGame = (gameId: string) => goTo({ profileId: profile.id, gameId });
@@ -56,8 +70,10 @@ export function HomeScreen({ profile, profiles }: { profile: Profile; profiles: 
       mode,
       unfinished: games.find((game) => game.mode === mode && game.result === '*'),
     });
-  const unfinished = games.find(({ result }) => result === '*');
-  const others = games.filter((game) => game !== unfinished).slice(0, GAMES_SHOWN);
+  // Those with people on other devices have a place of their own until they are over.
+  const listed = games.filter(({ match }) => match?.state !== 'playing');
+  const unfinished = listed.find(({ result }) => result === '*');
+  const others = listed.filter((game) => game !== unfinished).slice(0, GAMES_SHOWN);
   const date = new Intl.DateTimeFormat(DATE_LOCALES[locale], { day: 'numeric', month: 'short' });
 
   const deleteButton = (game: SavedGame) => (
@@ -103,6 +119,7 @@ export function HomeScreen({ profile, profiles }: { profile: Profile; profiles: 
         <Icon name="forward" />
       </button>
       <Notices />
+      <MatchList profile={profile} matches={matches} onOpen={openGame} />
       {unfinished && (
         <div className="game-row">
           <button
@@ -130,6 +147,13 @@ export function HomeScreen({ profile, profiles }: { profile: Profile; profiles: 
             <PieceIcon color="black" piece="king" />
           </span>
           {t('home.together')}
+        </button>
+        <button type="button" disabled={!online} onClick={() => setInviting(true)}>
+          <FamilyPicture />
+          <span>
+            {t('home.family')}
+            {!online && <small>{t('match.needsInternet')}</small>}
+          </span>
         </button>
         <button type="button" onClick={() => goTo({ profileId: profile.id, puzzles: 'themes' })}>
           <ThemePicture set="fork" />
@@ -169,6 +193,18 @@ export function HomeScreen({ profile, profiles }: { profile: Profile; profiles: 
       )}
       {starting?.mode === 'local' && !starting.unfinished && (
         <NewGameDialog profile={profile} profiles={profiles} onStart={openGame} onClose={close} />
+      )}
+      {inviting && (
+        <ChallengeDialog
+          profile={profile}
+          profiles={profiles}
+          onSent={(id) => {
+            setInviting(false);
+            // The two may have a game already. A new one waits here for an answer.
+            if (matches.some((match) => match.id === id && match.state === 'playing')) openGame(id);
+          }}
+          onClose={() => setInviting(false)}
+        />
       )}
       {deleting && (
         <ConfirmDialog

@@ -1,8 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
+import { invite, linkFamilies, otherDevice, send } from './families';
 import {
   addPlayer,
   button,
   expectPhase,
+  moveCount,
   openApp,
   openGame,
   openSettings,
@@ -183,7 +185,10 @@ test('fits the family windows in every language', async ({ page }) => {
     await page.keyboard.press('Escape');
 
     await actions.first().tap();
-    await expect(actions).toHaveCount(3);
+    // Three for the family, and two for other ones.
+    await expect(actions).toHaveCount(5);
+    await actions.nth(3).tap();
+    await expect(page.locator('.family-code')).toHaveCount(2);
     await expect(page.locator('.family .offline')).toHaveAttribute('data-ready', 'true');
     await expectNoCutText(page, 'dialog');
     // Leaves the family again, for the next language.
@@ -192,6 +197,86 @@ test('fits the family windows in every language', async ({ page }) => {
     await expect(actions).toHaveCount(2);
     await page.keyboard.press('Escape');
   }
+});
+
+test('fits the screens for playing with another device in every language', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const longest = 'Μαξιμιλιανός Αλ';
+  await openApp(page);
+  await addPlayer(page, longest);
+  const other = await otherDevice(browser);
+  await addPlayer(other, `${longest.slice(0, 14)}ω`);
+  await linkFamilies(page, other);
+  /** The last language is English, so that the test can go on. */
+  const inEach = async (check: () => Promise<void>) => {
+    for (const { code } of languages) {
+      await page.evaluate((locale) => localStorage.setItem('chess.locale', locale), code);
+      await page.reload();
+      await check();
+    }
+  };
+
+  await inEach(async () => {
+    await page.locator('.home-choices button').nth(2).tap();
+    await expect(page.locator('.people button')).toBeVisible();
+    await expectNoCutText(page, 'dialog');
+  });
+  await button(page, 'Invite').click();
+  await expect(page.locator('.invitation')).toBeVisible();
+  await inEach(async () => {
+    await expect(page.locator('.invitation')).toBeVisible();
+    await expectPageFits(page);
+  });
+  await button(other, 'Not now').click();
+  await expect(page.getByText("can't play now")).toBeVisible();
+  await inEach(async () => {
+    await expect(page.locator('.invitation')).toBeVisible();
+    await expectPageFits(page);
+  });
+  await button(page, 'Close').click();
+  await expect(page.locator('.invitation')).toBeHidden();
+
+  await invite(other);
+  await expect(page.locator('.invitation')).toBeVisible();
+  await inEach(async () => {
+    await expect(page.locator('.invitation[data-waiting]')).toBeVisible();
+    await expectPageFits(page);
+  });
+  await button(page, 'Play!').click();
+  await expect(page.locator('.board')).toBeVisible();
+  await other.getByRole('button', { name: 'Your turn!' }).click();
+  await inEach(async () => {
+    await expect(page.locator('.board')).toBeVisible();
+    await expectGoodFit(page, '.moves');
+  });
+  await send(other, 'e2e4');
+  await expect.poll(() => moveCount(page)).toBe(1);
+  await button(other, 'React').click();
+  await button(other, '👏').click();
+  await inEach(async () => {
+    await expect(page.getByTestId('reaction-white')).toBeVisible();
+    await expectGoodFit(page, '.moves');
+    await tapMove(page, 'e7', 'e5');
+    await expect(page.locator('.next-step')).toBeVisible();
+    await expectGoodFit(page, '.next-step');
+  });
+  await button(page, 'Change my move').click();
+  await button(other, 'Draw?').click();
+  await button(other, 'Yes').click();
+  await inEach(async () => {
+    await expect(page.locator('.next-step')).toBeVisible();
+    await expectGoodFit(page, '.next-step');
+  });
+  await button(page, 'Yes').click();
+  await expect(page.locator('.result')).toBeVisible();
+  await inEach(async () => {
+    await expect(page.locator('.actions button')).toHaveCount(3);
+    await expectGoodFit(page, '.moves');
+  });
+  await other.context().close();
 });
 
 test('fits the puzzle screens in every language and look', async ({ page }) => {

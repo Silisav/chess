@@ -5,10 +5,11 @@ It is made for a young child who is learning, with a calm Classic look for every
 
 **Live:** <https://skaki.silisav.workers.dev>
 
-**Status:** phase 6. Play against eight computer opponents or two people on one device, and solve
+**Status:** phase 7. Play against eight computer opponents or two people on one device, and solve
 2,800 puzzles that adapt to each player, by touch, mouse or keyboard. Hints, warnings and a review
 after each game help a learner, with stars and a progress page. The app installs and works offline,
-and keeps players, games and results on the device. A family can also share them between its devices.
+and keeps players, games and results on the device. A family can also share them between its devices,
+and play each other from different devices or different homes.
 
 ## Run it
 
@@ -67,6 +68,27 @@ Without a family, no request is sent.
 
 `npm run dev` needs `npm run preview` running next to it for families to work.
 
+## Playing from different devices
+
+"Play the family" invites another player of the same family, or of a family this one is connected to.
+The invitation shows on their first screen. A game can be played at once or over many days, and two
+people have one open game at a time.
+
+- **The server decides** (`worker/rules.ts`). It checks every move with the same rules as the app, and
+  refuses one that is illegal, out of turn or for a position that has passed. A move sent twice counts
+  once. There is no undo, so the app always asks before it sends a move.
+- **Each game** has its own Durable Object (`worker/remoteGame.ts`), which gives every new position to
+  the families of both players. They receive it like any other change, so a device that was away
+  always ends up with the right position.
+- **Live:** a device that is open keeps a connection (`src/remote/live.ts`) that only says that there is
+  something new. The device then asks for it. A broken connection is noticed and made again.
+- **Offline**, the last known position can be looked at, but not played.
+- **Ending:** checkmate, a draw by the rules, resigning, or a draw both agree to.
+- **Reactions** are six fixed pictures. There is no text, and no way to meet strangers.
+- **Connecting two families:** a parent makes an invitation code, which works once and for 7 days, and
+  a parent of the other family types it. Each family then sees only the names and animals of the
+  other. Either one can end it at any time, which also ends their open games.
+
 ## Computer opponents
 
 Stockfish runs in a background worker, so the board never waits for it. Its own weakest setting is
@@ -122,7 +144,8 @@ Parents, behind a multiplication. Deleting a player is under Player and asks one
 ## Deployment
 
 The app is static files on Cloudflare Workers static assets, with a small server in `worker/` for
-`/api`, both configured in `wrangler.jsonc`. It fits in the free plan, which refuses requests over its
+`/api`, both configured in `wrangler.jsonc`. Families, their codes and remote games are Durable Objects declared
+there and in `e2e/wrangler.jsonc`. Removing or renaming one deletes its data. It fits in the free plan, which refuses requests over its
 daily limits rather than charging for them.
 Cloudflare builds and deploys each push to `main` with:
 
@@ -180,8 +203,8 @@ drawings made for this app. The piece sets are listed in
 | `src/profiles/`  | The pictures players choose from                                                   |
 | `src/store/`     | Players, games and puzzle results, kept in IndexedDB                               |
 | `src/pwa/`       | Offline status, updates and installing                                             |
-| `src/remote/`    | Families and syncing. Nothing else talks to the server                             |
-| `worker/`        | The server: families, access and conflicts                                         |
+| `src/remote/`    | Families, syncing and remote games. Nothing else talks to the server               |
+| `worker/`        | The server: families, access, conflicts and remote games                           |
 | `scripts/`       | Draws the app icons (`node scripts/icons.ts`), measures levels, makes puzzle packs |
 | `src/ui/`        | Screens, dialogs and the two themes                                                |
 

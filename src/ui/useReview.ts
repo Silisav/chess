@@ -8,7 +8,12 @@ export type Review =
   | { kind: 'failed' };
 
 /** Goes through a finished game while the player already looks at it. */
-export function useReview(moves: readonly string[], result: GameResult, colors: readonly Color[]) {
+export function useReview(
+  moves: readonly string[],
+  result: GameResult,
+  early: boolean,
+  colors: readonly Color[],
+) {
   const [review, setReview] = useState<Review>({ kind: 'looking', percent: 0 });
   const [attempt, setAttempt] = useState(0);
 
@@ -17,7 +22,7 @@ export function useReview(moves: readonly string[], result: GameResult, colors: 
     const cancel = new AbortController();
     setReview({ kind: 'looking', percent: 0 });
     reviewGame(
-      { moves, result, colors },
+      { moves, result, early, colors },
       (done) => setReview({ kind: 'looking', percent: Math.floor(done * 100) }),
       cancel.signal,
     )
@@ -26,7 +31,7 @@ export function useReview(moves: readonly string[], result: GameResult, colors: 
         if (!cancel.signal.aborted) setReview({ kind: 'failed' });
       });
     return () => cancel.abort();
-  }, [moves, result, colors, attempt]);
+  }, [moves, result, early, colors, attempt]);
 
   return { review, retry: () => setAttempt((value) => value + 1) };
 }

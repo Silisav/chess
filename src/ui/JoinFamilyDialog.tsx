@@ -1,16 +1,11 @@
-import { type FormEvent, useId, useState } from 'react';
-import { type MessageKey, useI18n } from '../i18n';
-import { CODE_LENGTH, joinFamily, type Problem, RemoteError, type SamePlayer } from '../remote';
+import { useState } from 'react';
+import { useI18n } from '../i18n';
+import { joinFamily, type SamePlayer } from '../remote';
 import { combineProfiles, type Profile } from '../store';
 import { Avatar } from './Avatar';
+import { CodeForm } from './CodeForm';
 import { Dialog } from './Dialog';
 import { replaceWith } from './navigation';
-
-/** What to tell someone when the server could not do what they asked. */
-export function problemKey(error: unknown): MessageKey {
-  const problem: Problem = error instanceof RemoteError ? error.problem : 'offline';
-  return problem === 'removed' ? 'family.removed' : `problem.${problem}`;
-}
 
 function Person({ label, profile }: { label: string; profile: Profile }) {
   return (
@@ -31,30 +26,10 @@ interface JoinFamilyDialogProps {
 /** Adds this device to a family, and asks about players who seem to be there already. */
 export function JoinFamilyDialog({ profileId, onClose }: JoinFamilyDialogProps) {
   const { t } = useI18n();
-  const id = useId();
-  const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<MessageKey>();
   const [pairs, setPairs] = useState<readonly SamePlayer[]>([]);
   /** The pairs that are one person. */
   const [same, setSame] = useState<readonly SamePlayer[]>([]);
-  const digits = code.replace(/\D/g, '');
   const [pair, ...others] = pairs;
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (busy || digits.length !== CODE_LENGTH) return;
-    setBusy(true);
-    setProblem(undefined);
-    try {
-      const found = await joinFamily(digits);
-      if (found.length > 0) setPairs(found);
-      else onClose();
-    } catch (error) {
-      setProblem(problemKey(error));
-    }
-    setBusy(false);
-  }
 
   async function answer(yes: boolean) {
     if (!pair) return;
@@ -93,36 +68,16 @@ export function JoinFamilyDialog({ profileId, onClose }: JoinFamilyDialogProps) 
 
   return (
     <Dialog title={t('family.join')} onClose={onClose}>
-      <form className="profile-form" onSubmit={(event) => void submit(event)}>
-        <div className="field">
-          <label htmlFor={id}>{t('family.code')}</label>
-          <input
-            id={id}
-            className="code-input"
-            value={code}
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder="0000 0000 0000"
-            maxLength={24}
-            aria-describedby={`${id}-problem`}
-            onChange={(event) => {
-              setCode(event.target.value);
-              setProblem(undefined);
-            }}
-          />
-        </div>
-        <p id={`${id}-problem`} className="form-problem" role="alert">
-          {problem && t(problem)}
-        </p>
-        <button
-          type="submit"
-          className="button-primary"
-          disabled={busy || digits.length !== CODE_LENGTH}
-        >
-          {t('family.enter')}
-        </button>
-        <p className="family-note">{t('family.privacy')}</p>
-      </form>
+      <CodeForm
+        label={t('family.code')}
+        action={t('family.enter')}
+        onSubmit={async (code) => {
+          const found = await joinFamily(code);
+          if (found.length > 0) setPairs(found);
+          else onClose();
+        }}
+      />
+      <p className="family-note">{t('family.privacy')}</p>
     </Dialog>
   );
 }

@@ -10,7 +10,9 @@ import {
 } from '../remote';
 import { useFamilyLink, useUnsentCount } from '../store';
 import { ConfirmDialog } from './ConfirmDialog';
-import { JoinFamilyDialog, problemKey } from './JoinFamilyDialog';
+import { FamilyCode } from './FamilyCode';
+import { JoinFamilyDialog } from './JoinFamilyDialog';
+import { problemKey } from './problemKey';
 
 /** What a parent can do with the family, each after a question. */
 const ACTIONS = {
@@ -19,9 +21,6 @@ const ACTIONS = {
   delete: deleteFamily,
 } as const;
 type Action = keyof typeof ACTIONS;
-
-/** Easier to read aloud and to copy than twelve digits in a row. */
-const inGroups = (code: string) => code.match(/\d{1,4}/g)?.join(' ') ?? code;
 
 function SyncStatus({ syncedAt }: { syncedAt: number | null }) {
   const { t } = useI18n();
@@ -66,10 +65,7 @@ export function FamilySection({ profileId }: { profileId?: string | undefined })
       {member ? (
         <>
           <SyncStatus syncedAt={link.syncedAt} />
-          <p className="family-code">
-            <span>{t('family.code')}</span>
-            <strong>{inGroups(link.code)}</strong>
-          </p>
+          <FamilyCode label={t('family.code')} code={link.code} />
           <p className="family-note">{t('family.codeHelp')}</p>
           <div className="family-buttons">
             {(Object.keys(ACTIONS) as Action[]).map((action) => (

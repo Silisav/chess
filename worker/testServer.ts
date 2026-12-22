@@ -1,7 +1,12 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createTestHarness } from 'wrangler';
-import type { Membership, SyncRequest, SyncResponse } from '../src/remote/protocol';
+import {
+  LIVE_PROTOCOL,
+  type Membership,
+  type SyncRequest,
+  type SyncResponse,
+} from '../src/remote/protocol';
 
 /** The real server, running on this computer and starting empty. */
 export async function startServer() {
@@ -11,7 +16,7 @@ export async function startServer() {
     root: import.meta.dirname,
     workers: [{ configPath: '../e2e/wrangler.jsonc' }],
   });
-  await harness.listen();
+  const { url } = await harness.listen();
 
   const ask = (method: string, path: string, key?: string, body?: unknown) =>
     harness.fetch(`/api/${path}`, {
@@ -26,6 +31,12 @@ export async function startServer() {
       (await (await ask('POST', 'family/join', undefined, { code })).json()) as Membership,
     sync: async (link: Membership, body: SyncRequest) =>
       (await (await ask('POST', 'sync', keyOf(link), body)).json()) as SyncResponse,
+    /** The live connection of a device. Browsers can only send the key as a protocol. */
+    live: (link: Membership) => {
+      const address = new URL('/api/live', url);
+      address.protocol = 'ws:';
+      return new WebSocket(address.href, [LIVE_PROTOCOL, keyOf(link)]);
+    },
     stop: () => harness.close(),
   };
 }

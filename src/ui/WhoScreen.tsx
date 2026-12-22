@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useI18n } from '../i18n';
-import { createProfile, keepStorage, type Profile, useFamilyLink } from '../store';
+import { createProfile, keepStorage, type Profile, useAwaited, useFamilyLink } from '../store';
 import { AddPlayerDialog } from './AddPlayerDialog';
 import { Avatar } from './Avatar';
 import { Dialog } from './Dialog';
@@ -18,6 +18,7 @@ export function WhoScreen({ profiles }: { profiles: readonly Profile[] }) {
   const [joining, setJoining] = useState(false);
   const [parentsOpen, setParentsOpen] = useState(false);
   const link = useFamilyLink();
+  const awaited = useAwaited(profiles);
   const empty = profiles.length === 0;
   // Someone with players joins from the settings, where a parent has to answer first.
   const canJoin = (empty && link === null) || link?.removed;
@@ -49,6 +50,7 @@ export function WhoScreen({ profiles }: { profiles: readonly Profile[] }) {
           <button key={profile.id} type="button" onClick={() => goTo({ profileId: profile.id })}>
             <Avatar name={profile.avatar} />
             <span className="player-name">{profile.name}</span>
+            {awaited.has(profile.id) && <small className="badge">{t('who.awaited')}</small>}
           </button>
         ))}
         <button type="button" onClick={() => setAdding(true)}>

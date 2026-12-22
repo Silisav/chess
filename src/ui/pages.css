@@ -168,10 +168,11 @@
   }
 
   .home-choices {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .home-choices button {
+    padding-inline: 0.5rem;
     flex-direction: column;
     justify-content: center;
     min-height: 16rem;
@@ -428,6 +429,12 @@
   font-size: 3.5rem;
 }
 
+.reactions button {
+  min-height: 72px;
+  font-size: 2.25rem;
+  line-height: 1;
+}
+
 .opponents {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -628,4 +635,85 @@
   width: 20px;
   height: 20px;
   margin-left: 0;
+}
+
+.home-choices small {
+  display: block;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.matches {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.invitation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius);
+}
+
+.invitation[data-waiting] {
+  border-color: var(--color-accent);
+  background: var(--color-active);
+}
+
+.invitation > .avatar {
+  font-size: 2.25rem;
+}
+
+.invitation > :nth-child(2) {
+  flex: 1 1 8rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.invitation .dialog-buttons {
+  flex: 1 1 14rem;
+}
+
+.badge {
+  padding: 0.125rem 0.625rem;
+  border-radius: 1rem;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.people .avatar {
+  font-size: 2.75rem;
+}
+
+.people {
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+}
+
+/* Two lines, because a name that is cut off may be anyone's. */
+.people .player-name {
+  max-width: 100%;
+  padding-inline: 0.25rem;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.reactions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.reaction {
+  flex: none;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reaction {
+    animation: bounce 700ms ease-out;
+  }
 }

@@ -44,7 +44,7 @@ export default defineConfig({
     }),
   ],
   // While developing, `npm run preview` answers for the server.
-  server: { proxy: { '/api': 'http://localhost:4173' } },
+  server: { proxy: { '/api': { target: 'http://localhost:4173', ws: true } } },
   build: {
     // The licences of everything shipped, linked from the settings screen.
     license: { fileName: 'licences.txt' },

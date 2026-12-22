@@ -1,5 +1,6 @@
 import type { Color, GameSession } from '../game';
 import { type Database, database, type SavedGame } from './database';
+import { sideOf, toGame } from './matches';
 import { note, noting } from './unsent';
 
 interface NewGame {
@@ -71,9 +72,13 @@ export async function deleteGame(id: string, db: Database = database) {
   });
 }
 
-/** A player's games that have at least one move, most recently played first. */
+/** A player's games that have at least one move, most recently played first. Remote ones too. */
 export async function listGames(profileId: string, db: Database = database) {
-  const games = await db.games.where('profileIds').equals(profileId).toArray();
+  const matches = await db.matches.filter((match) => sideOf(match, profileId) !== null).toArray();
+  const games = [
+    ...(await db.games.where('profileIds').equals(profileId).toArray()),
+    ...matches.map(toGame),
+  ];
   return games.filter(({ moveCount }) => moveCount > 0).sort((a, b) => b.updatedAt - a.updatedAt);
 }
 

@@ -9,13 +9,18 @@ interface PlayerBarProps {
   color: Color;
   player: Player;
   /** Leave out to show only the name. */
-  state?: GameState;
+  state?: GameState | undefined;
+  /** Says more than whose turn it is. */
+  status?: string | undefined;
+  /** What this player just said, in one picture. */
+  reaction?: string | undefined;
   /** Turn the bar round so a player sitting opposite can read it. */
   upsideDown?: boolean;
 }
 
 /** Shows who plays from this side of the board and whether it is their turn. */
-export function PlayerBar({ color, player, state, upsideDown = false }: PlayerBarProps) {
+export function PlayerBar(props: PlayerBarProps) {
+  const { color, player, state, status, reaction, upsideDown = false } = props;
   const { t } = useI18n();
   const active = state?.status.kind === 'playing' && state.turn === color;
   return (
@@ -26,13 +31,18 @@ export function PlayerBar({ color, player, state, upsideDown = false }: PlayerBa
     >
       <PieceIcon color={color} piece="king" />
       {player.level ? <OpponentPicture level={player.level} /> : <Avatar name={player.avatar} />}
-      <span className="player-name">{player.name}</span>
-      {active && !state?.check && (
-        <span className="player-status">
-          {player.level ? t('opponent.thinking') : t(`turn.${color}`)}
+      {reaction && (
+        <span key={reaction} className="reaction" data-testid={`reaction-${color}`}>
+          {reaction}
         </span>
       )}
-      {active && state?.check && (
+      <span className="player-name">{player.name}</span>
+      {(status || (active && !state?.check)) && (
+        <span className="player-status">
+          {status ?? (player.level ? t('opponent.thinking') : t(`turn.${color}`))}
+        </span>
+      )}
+      {active && state?.check && !status && (
         <strong className="player-status player-check">{t('turn.check')}</strong>
       )}
     </div>

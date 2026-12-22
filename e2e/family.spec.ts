@@ -1,50 +1,24 @@
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import {
+  closeSettings,
+  createFamily,
+  inSync,
+  look,
+  openFamily,
+  otherDevice,
+  typeCode,
+} from './families';
 import {
   addPlayer,
   button,
   moveCount,
   openApp,
-  openSettings,
   passParentCheck,
   playMoves,
   startComputerGame,
   startGame,
   tapMove,
 } from './helpers';
-
-/** Another device: a browser that shares nothing with the first one. */
-async function otherDevice(browser: Browser) {
-  const page = await (await browser.newContext()).newPage();
-  await openApp(page);
-  return page;
-}
-
-async function openFamily(page: Page) {
-  await openSettings(page, 'Parents');
-  await passParentCheck(page);
-}
-
-const closeSettings = (page: Page) => button(page, 'Close').click();
-const inSync = (page: Page) => expect(page.getByText('Everything is up to date')).toBeVisible();
-
-/** Creates a family for the player who is at home, and returns its code. */
-async function createFamily(page: Page) {
-  await openFamily(page);
-  await button(page, 'Create a family').click();
-  await inSync(page);
-  const code = await page.locator('.family-code strong').innerText();
-  await closeSettings(page);
-  return code;
-}
-
-async function typeCode(page: Page, code: string) {
-  await button(page, 'I have a family code').click();
-  await page.getByRole('textbox', { name: 'Family code' }).fill(code);
-  await button(page, 'Join').click();
-}
-
-/** What the app does by itself every minute, and when it is opened again. */
-const look = (page: Page) => page.evaluate(() => dispatchEvent(new Event('online')));
 
 test('shares players and games, also those played without internet', async ({ page, browser }) => {
   await openApp(page);

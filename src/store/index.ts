@@ -1,13 +1,15 @@
 import { liveQuery } from 'dexie';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { database } from './database';
+import { database, type FamilyLink, type Profile } from './database';
 import { listGames } from './games';
+import { isWaitingFor, listMatches } from './matches';
 import { listProfiles } from './profiles';
 import { listAttempts } from './puzzles';
 import { getFamily } from './sharing';
 
 export type { FamilyLink, Preferences, Profile, PuzzleAttempt, SavedGame } from './database';
 export { computerColor, countWins, createGame, deleteGame, getGame, saveGame } from './games';
+export { isWaitingFor, openMatch, sideOf, toGame } from './matches';
 export {
   combineProfiles,
   createProfile,
@@ -31,6 +33,30 @@ export const useProfiles = () => useLiveQuery(() => listProfiles());
 
 /** The family of this device, or null when it is not in one. Undefined while loading. */
 export const useFamilyLink = () => useLiveQuery(async () => (await getFamily()) ?? null);
+
+/** Calls back at the start and whenever this device joins or leaves a family. */
+export const watchFamily = (listener: (link: FamilyLink | undefined) => void) =>
+  liveQuery(() => getFamily()).subscribe(listener);
+
+/** Remote games of everyone in the family, also those not started yet. */
+export const useMatches = () => useLiveQuery(() => listMatches());
+
+/** One remote game, or null when there is none with this id. Undefined while loading. */
+export const useMatch = (id: string) =>
+  useLiveQuery(async () => (await database.matches.get(id)) ?? null, [id]);
+
+/** The families that are linked to this one. */
+export const useHouseholds = () => useLiveQuery(() => database.households.toArray());
+
+/** Players that someone on another device is waiting for. */
+export function useAwaited(profiles: readonly Profile[]): ReadonlySet<string> {
+  const matches = useMatches() ?? [];
+  return new Set(
+    profiles
+      .filter(({ id }) => matches.some((match) => isWaitingFor(match, id)))
+      .map(({ id }) => id),
+  );
+}
 
 /** How many changes still have to reach the family. */
 export const useUnsentCount = () => useLiveQuery(() => database.unsent.count()) ?? 0;

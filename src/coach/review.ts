@@ -33,6 +33,8 @@ export const winningChance = (score: number) => 1 / (1 + Math.exp(-0.00368208 * 
 export interface ReviewedGame {
   moves: readonly string[];
   result: GameResult;
+  /** It ended by agreement or because someone resigned, not on the board. */
+  early?: boolean;
   /** Whose moves to look at. */
   colors: readonly Color[];
 }
@@ -42,7 +44,7 @@ export interface ReviewedGame {
  * `onProgress` gets numbers from 0 up to 1.
  */
 export async function findMoments(
-  { moves, result, colors }: ReviewedGame,
+  { moves, result, early = false, colors }: ReviewedGame,
   look: Look,
   onProgress: (done: number) => void = () => {},
 ): Promise<Moment[]> {
@@ -50,13 +52,13 @@ export async function findMoments(
 
   // A quick look at every position: the chance of winning for whoever is about to move.
   const chances: number[] = [];
-  for (let ply = 0; ply < moves.length; ply++) {
+  for (let ply = 0; ply < moves.length + (early ? 1 : 0); ply++) {
     const [best] = await look({ moves: moves.slice(0, ply) }, { depth: DEPTH, bestOnly: true });
     chances.push(best ? winningChance(best.score) : 0.5);
-    onProgress((ply + 1) / steps);
+    onProgress(Math.min(ply + 1, moves.length) / steps);
   }
   // Whoever is to move in the last position has been mated, or the game is a draw.
-  chances.push(result === '1/2-1/2' ? 0.5 : 0);
+  if (!early) chances.push(result === '1/2-1/2' ? 0.5 : 0);
 
   const suspects = moves
     .map((played, ply) => ({

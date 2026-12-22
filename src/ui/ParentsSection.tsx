@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useI18n } from '../i18n';
 import { usePwa } from '../pwa';
-import type { Profile } from '../store';
+import { type Profile, useFamilyLink } from '../store';
 import { AidToggle } from './AidToggle';
 import { FamilySection } from './FamilySection';
+import { HouseholdSection } from './HouseholdSection';
 import { ParentCheck } from './ParentCheck';
 
 /** For parents: the family, and one choice for the player whose settings these are. */
@@ -11,6 +12,7 @@ export function ParentsSection({ profile }: { profile?: Profile }) {
   const { t } = useI18n();
   const { offlineReady } = usePwa();
   const [passed, setPassed] = useState(false);
+  const link = useFamilyLink();
   return (
     <>
       <p className="offline" data-ready={offlineReady}>
@@ -20,6 +22,7 @@ export function ParentsSection({ profile }: { profile?: Profile }) {
       {passed ? (
         <>
           <FamilySection profileId={profile?.id} />
+          {link && !link.removed && <HouseholdSection />}
           {profile && (
             <div className="toggles">
               <AidToggle aid="unlocking" />

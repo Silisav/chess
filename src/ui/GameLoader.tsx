@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { GameSession } from '../game';
+import type { Match } from '../remote';
 import { watchReplacedGames } from '../remote';
-import { getGame, type Profile, type SavedGame } from '../store';
+import { getGame, openMatch, type Profile, type SavedGame, toGame, useMatch } from '../store';
 import { GameScreen } from './GameScreen';
 import { goBack, goTo, replaceWith } from './navigation';
+import { RemoteGameScreen } from './RemoteGameScreen';
 import { ReviewScreen } from './ReviewScreen';
 
 interface GameLoaderProps {
@@ -14,8 +16,49 @@ interface GameLoaderProps {
   profiles: readonly Profile[];
 }
 
-/** Opens a saved game, or goes home if it is no longer there. */
-export function GameLoader({ id, review, profile, profiles }: GameLoaderProps) {
+/** Opens a game with someone on another device, once it has started. */
+function RemoteGame({ match, review, profile, profiles }: GameLoaderProps & { match: Match }) {
+  const home = { profileId: profile.id };
+  const { profileId } = home;
+  const { id } = match;
+  const started = match.state === 'playing' || match.state === 'over';
+  useEffect(() => {
+    if (!started) goBack({ profileId });
+  }, [started, profileId]);
+  if (!started) return null;
+  if (review && match.state === 'over') {
+    return (
+      <ReviewScreen
+        game={toGame(match)}
+        session={openMatch(match)}
+        profile={profile}
+        profiles={profiles}
+        onClose={() => goBack({ ...home, gameId: id })}
+      />
+    );
+  }
+  return (
+    <RemoteGameScreen
+      match={match}
+      profile={profile}
+      profiles={profiles}
+      onHome={() => goBack(home)}
+      onReview={() => goTo({ ...home, gameId: id, review: true })}
+      // The invitation waits on the home screen, like every other one.
+      onInvited={() => goBack(home)}
+    />
+  );
+}
+
+/** Opens a game, wherever it is played. */
+export function GameLoader(props: GameLoaderProps) {
+  const match = useMatch(props.id);
+  if (match === undefined) return null;
+  return match ? <RemoteGame {...props} match={match} /> : <LocalGame {...props} />;
+}
+
+/** Opens a game saved on this device, or goes home if it is no longer there. */
+function LocalGame({ id, review, profile, profiles }: GameLoaderProps) {
   const [loaded, setLoaded] = useState<{
     game: SavedGame;
     session: GameSession;

@@ -24,9 +24,15 @@ interface ReviewScreenProps {
 /** Goes back through a finished game, with the few moves that could have been better. */
 export function ReviewScreen({ game, session, profile, profiles, onClose }: ReviewScreenProps) {
   const { t } = useI18n();
-  const [{ moves, result, records }] = useState(() => {
+  const [{ moves, result, early, records }] = useState(() => {
     const state = session.getState();
-    return { moves: session.toUci(), result: state.result, records: state.moves };
+    const { status } = state;
+    return {
+      moves: session.toUci(),
+      result: state.result,
+      early: status.kind === 'resigned' || (status.kind === 'draw' && status.reason === 'agreed'),
+      records: state.moves,
+    };
   });
   // Someone who only watched, such as two guests' host, sees the mistakes of both sides.
   const [colors] = useState<readonly Color[]>(() => {
@@ -35,7 +41,7 @@ export function ReviewScreen({ game, session, profile, profiles, onClose }: Revi
     return ['white', 'black'];
   });
   const color = colors[0] ?? 'white';
-  const { review, retry } = useReview(moves, result, colors);
+  const { review, retry } = useReview(moves, result, early, colors);
   const moments = review.kind === 'done' ? review.moments : [];
 
   const [ply, setPly] = useState(0);

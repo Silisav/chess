@@ -71,7 +71,7 @@ export async function deleteProfile(id: string, db: Database = database) {
  * in a family. All games and attempts go to the one that stays.
  */
 export async function combineProfiles(from: string, into: string, db: Database = database) {
-  const tables = [db.profiles, db.games, db.puzzleAttempts, ...noting(db)];
+  const tables = [db.profiles, db.games, db.puzzleAttempts, db.matches, ...noting(db)];
   const renamed = (id: string | null) => (id === from ? into : id);
   await db.transaction('rw', tables, async () => {
     if (from === into || !(await db.profiles.get(into))) return;
@@ -89,6 +89,12 @@ export async function combineProfiles(from: string, into: string, db: Database =
       'game',
       games.map(({ id }) => id),
     );
+    // Remote games from an earlier family. Those of this one belong to the server.
+    await db.matches
+      .filter(({ state }) => state === 'over')
+      .modify(({ white, black }) => {
+        for (const player of [white, black]) if (player.ours) player.id = renamed(player.id) ?? '';
+      });
     const attempts = await db.puzzleAttempts.where('profileId').equals(from).toArray();
     await db.puzzleAttempts.bulkPut(attempts.map((one) => ({ ...one, profileId: into })));
     await note(

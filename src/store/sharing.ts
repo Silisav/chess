@@ -1,9 +1,11 @@
 import {
   type Change,
   type Data,
-  type Kind,
+  type Household,
   MAX_CHANGES,
+  type Match,
   type Membership,
+  type SentKind,
   type SyncResponse,
 } from '../remote/protocol';
 import {
@@ -28,7 +30,17 @@ const everything = (db: Database) => [
   db.family,
   db.unsent,
   db.revisions,
+  db.matches,
+  db.households,
 ];
+
+/** Finished games stay, like all the others. What needs the family goes. */
+async function forgetFamily(db: Database) {
+  await db.revisions.clear();
+  await db.unsent.clear();
+  await db.households.clear();
+  await db.matches.filter(({ state }) => state !== 'over').delete();
+}
 
 export const getFamily = (db: Database = database) => db.family.get('family');
 
@@ -36,8 +48,7 @@ export const getFamily = (db: Database = database) => db.family.get('family');
 export async function enterFamily(membership: Membership, db: Database = database) {
   await db.transaction('rw', everything(db), async () => {
     // What this device knew about another family says nothing about this one.
-    await db.revisions.clear();
-    await db.unsent.clear();
+    await forgetFamily(db);
     await db.family.put({ ...membership, id: 'family', cursor: 0, syncedAt: null });
     await note(db, 'profile', await db.profiles.toCollection().primaryKeys());
     await note(db, 'game', await db.games.toCollection().primaryKeys());
@@ -47,10 +58,9 @@ export async function enterFamily(membership: Membership, db: Database = databas
 
 /** Stops sharing. Everything stays on this device. */
 export async function exitFamily(db: Database = database) {
-  await db.transaction('rw', db.family, db.unsent, db.revisions, async () => {
+  await db.transaction('rw', everything(db), async () => {
     await db.family.clear();
-    await db.unsent.clear();
-    await db.revisions.clear();
+    await forgetFamily(db);
   });
 }
 
@@ -67,7 +77,7 @@ export async function updateFamily(
     .modify(changes);
 }
 
-const read = (db: Database, kind: Kind, id: string) =>
+const read = (db: Database, kind: SentKind, id: string) =>
   ({ profile: db.profiles, game: db.games, attempt: db.puzzleAttempts })[kind].get(id);
 
 export interface Batch {
@@ -117,6 +127,17 @@ export async function receive(
     );
     const replaced: string[] = [];
     for (const { kind, id, seq, data } of response.changes) {
+      // The server alone decides about these, so there is nothing to compare.
+      if (kind === 'match') {
+        if (data) await db.matches.put(data as unknown as Match);
+        else await db.matches.delete(id);
+        continue;
+      }
+      if (kind === 'household') {
+        if (data) await db.households.put(data as unknown as Household);
+        else await db.households.delete(id);
+        continue;
+      }
       const key = keyOf(kind, id);
       if (await db.unsent.get(key)) continue;
       if (kind === 'profile') {

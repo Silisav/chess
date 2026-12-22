@@ -1,4 +1,10 @@
-import type { Membership, SyncRequest, SyncResponse } from './protocol';
+import type {
+  ChallengeRequest,
+  MatchRequest,
+  Membership,
+  SyncRequest,
+  SyncResponse,
+} from './protocol';
 
 /** Why something did not work, in terms a person can act on. */
 export type Problem =
@@ -8,6 +14,10 @@ export type Problem =
   | 'busy'
   /** No family has this code. */
   | 'unknownCode'
+  /** No family is waiting for this invitation code, or not any more. */
+  | 'unknownInvite'
+  /** Things have moved on, so what was asked makes no sense now. */
+  | 'changed'
   /** The server does not know this device any more. */
   | 'removed';
 
@@ -47,7 +57,9 @@ async function ask<Answer>(
   }
   if (status === 401) throw new RemoteError('removed');
   if (status === 429) throw new RemoteError('busy');
-  throw new RemoteError(status === 404 && path === 'family/join' ? 'unknownCode' : 'offline');
+  if (status === 404 && path === 'family/join') throw new RemoteError('unknownCode');
+  if (status === 404 && path === 'household') throw new RemoteError('unknownInvite');
+  throw new RemoteError([403, 404, 409].includes(status) ? 'changed' : 'offline');
 }
 
 export const requestFamily = () => ask<Membership>('POST', 'family');
@@ -59,3 +71,14 @@ export const requestNewCode = (link: Membership) =>
   ask<{ code: string }>('POST', 'family/code', { link });
 export const requestLeave = (link: Membership) => ask('POST', 'family/leave', { link });
 export const requestDelete = (link: Membership) => ask('DELETE', 'family', { link });
+
+export const requestMatch = (link: Membership, body: ChallengeRequest) =>
+  ask<{ id: string }>('POST', 'match', { link, body });
+export const requestAction = (link: Membership, id: string, body: MatchRequest) =>
+  ask('POST', `match/${id}`, { link, body });
+export const requestInvite = (link: Membership) =>
+  ask<{ code: string }>('POST', 'household/invite', { link });
+export const requestHousehold = (link: Membership, code: string) =>
+  ask('POST', 'household', { link, body: { code } });
+export const requestUnlink = (link: Membership, id: string) =>
+  ask('DELETE', `household/${id}`, { link });

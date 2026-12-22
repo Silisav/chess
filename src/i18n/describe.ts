@@ -42,6 +42,8 @@ export function describeStatus(t: Translate, { status, turn, check }: GameState)
   switch (status.kind) {
     case 'checkmate':
       return `${t(`result.${status.winner}`)} ${t('result.checkmate')}.`;
+    case 'resigned':
+      return `${t(`result.${status.winner}`)} ${t('result.resigned')}.`;
     case 'draw':
       return `${t('result.draw')} ${t(`result.${status.reason}`)}.`;
     case 'playing':

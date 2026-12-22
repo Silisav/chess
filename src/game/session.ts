@@ -55,8 +55,8 @@ function readStatus(chess: Chess): GameStatus {
   return { kind: 'playing' };
 }
 
-function readState(chess: Chess): GameState {
-  const status = readStatus(chess);
+function readState(chess: Chess, conclusion?: Conclusion): GameState {
+  const status = conclusion ?? readStatus(chess);
 
   const pieces = new Map<Square, Piece>();
   for (const square of chess.board().flat()) {
@@ -86,6 +86,9 @@ function readState(chess: Chess): GameState {
     moves: chess.history({ verbose: true }).map(toRecord),
   };
 }
+
+/** How a game can end without a last move. */
+export type Conclusion = Extract<GameStatus, { kind: 'resigned' | 'draw' }>;
 
 /**
  * One game of chess. Every mode uses it: only where the moves come from differs
@@ -120,11 +123,11 @@ export class GameSession {
     return session;
   }
 
-  /** A game that starts with these moves, in the engine's notation. */
-  static fromUci(moves: readonly string[]): GameSession {
+  /** A game that starts with these moves, in the engine's notation, and how it ended. */
+  static fromUci(moves: readonly string[], conclusion?: Conclusion): GameSession {
     const session = new GameSession();
     for (const move of moves) session.#chess.move(move);
-    session.#state = readState(session.#chess);
+    session.#state = readState(session.#chess, conclusion);
     return session;
   }
 

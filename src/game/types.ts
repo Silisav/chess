@@ -23,10 +23,14 @@ export interface MoveRecord {
   castle?: 'short' | 'long';
 }
 
-export type DrawReason = 'stalemate' | 'insufficient' | 'threefold' | 'fifty';
+/** `agreed` and `resigned` are only for games between devices. */
+export type DrawReason = 'stalemate' | 'insufficient' | 'threefold' | 'fifty' | 'agreed';
 
 export type GameStatus =
-  { kind: 'playing' } | { kind: 'checkmate'; winner: Color } | { kind: 'draw'; reason: DrawReason };
+  | { kind: 'playing' }
+  | { kind: 'checkmate'; winner: Color }
+  | { kind: 'resigned'; winner: Color }
+  | { kind: 'draw'; reason: DrawReason };
 
 /** Standard notation: white wins, black wins, a draw, or not finished. */
 export type GameResult = '1-0' | '0-1' | '1/2-1/2' | '*';

@@ -57,7 +57,7 @@ export function ResultDialog(props: ResultDialogProps) {
       <p>
         {status.kind === 'draw'
           ? t(`result.${status.reason}`)
-          : `${t('result.checkmate')}. ${t(`result.${status.winner}`)}`}
+          : `${t(`result.${status.kind}`)}. ${t(`result.${status.winner}`)}`}
       </p>
       {beaten && (
         <p className="result-stars">

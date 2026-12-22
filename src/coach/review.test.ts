@@ -33,6 +33,13 @@ describe('findMoments', () => {
     expect(moments[0]?.accepted).not.toContain('g8f6');
   });
 
+  it('does not blame the last move when a game ends by agreement', async () => {
+    // White is a queen up. Taken as a draw on the board, the last move would look terrible.
+    const moves = 'e2e4 e7e5 g1f3 d8g5 f3g5 a7a6 b1c3'.split(' ');
+    const game = { moves, result: '1/2-1/2', colors: ['white'] } as const;
+    expect(await findMoments({ ...game, early: true }, look)).toEqual([]);
+  });
+
   it('looks only at the moves of the player it is for', async () => {
     const { moments } = await review(scholarsMate, 'white');
     expect(moments).toEqual([]);
