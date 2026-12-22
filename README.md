@@ -3,6 +3,8 @@
 An offline-first chess app for families, built with web technologies and installable as a PWA.
 It is made for a young child who is learning, with a calm Classic look for everyone else.
 
+**Live:** <https://skaki.silisav.workers.dev>
+
 **Status:** phase 0 (project setup). The site is a placeholder page.
 
 ## Run it

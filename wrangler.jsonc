@@ -1,8 +1,9 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  // The name is part of the public address (chess.<account>.workers.dev).
-  // Local progress is tied to that address, so do not change it after phase 2.
-  "name": "chess",
+  // The name is part of the public address (skaki.silisav.workers.dev) and must
+  // match the name in the Cloudflare dashboard. Local progress is tied to that
+  // address, so do not change it after phase 2.
+  "name": "skaki",
   "compatibility_date": "2026-12-17",
   "workers_dev": true,
   "assets": {
