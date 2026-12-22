@@ -95,6 +95,8 @@ export class GameSession {
   readonly #chess: Chess;
   readonly #listeners = new Set<() => void>();
   #state: GameState;
+  /** Moves that were taken back, the next one to play again last. */
+  #undone: string[] = [];
 
   constructor(fen?: string) {
     this.#chess = new Chess(fen);
@@ -150,6 +152,8 @@ export class GameSession {
     } else {
       this.#chess.move({ from, to });
     }
+    // The game goes another way now.
+    this.#undone = [];
     this.#update();
     return true;
   }
@@ -168,7 +172,22 @@ export class GameSession {
 
   /** Takes back the last move, even after the game has ended. */
   undo(): boolean {
-    if (!this.#chess.undo()) return false;
+    const move = this.#chess.undo();
+    if (!move) return false;
+    this.#undone.push(move.lan);
+    this.#update();
+    return true;
+  }
+
+  get canRedo(): boolean {
+    return this.#undone.length > 0;
+  }
+
+  /** Plays the last move that was taken back again, until a different one is played. */
+  redo(): boolean {
+    const move = this.#undone.pop();
+    if (!move) return false;
+    this.#chess.move(move);
     this.#update();
     return true;
   }

@@ -31,6 +31,7 @@
   "moves.label": "Moves",
   "promotion.title": "Choose a piece",
   "action.undo": "Undo",
+  "action.redo": "Redo",
   "action.newGame": "New game",
   "action.settings": "Settings",
   "action.close": "Close",

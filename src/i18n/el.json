@@ -31,6 +31,7 @@
   "moves.label": "Κινήσεις",
   "promotion.title": "Διάλεξε κομμάτι",
   "action.undo": "Αναίρεση",
+  "action.redo": "Επαναφορά",
   "action.newGame": "Νέα παρτίδα",
   "action.settings": "Ρυθμίσεις",
   "action.close": "Κλείσιμο",

@@ -135,6 +135,17 @@ test('takes moves back, and swaps colours in the next game', async ({ page }) =>
   await expect(square(page, 'd5')).toHaveAccessibleName('d5, pawn, Black');
   await expectBoardInSync(page);
 
+  // Three taps too many cost nothing.
+  const redo = button(page, 'Redo');
+  await undo.click();
+  await undo.click();
+  await expect(undo).toBeDisabled();
+  for (let move = 0; move < 3; move++) await redo.click();
+  await expect(redo).toBeDisabled();
+  await expect(square(page, 'd5')).toHaveAccessibleName('d5, pawn, White');
+  await undo.click();
+  await expectBoardInSync(page);
+
   await button(page, 'New game').click();
   await button(page, 'Continue').click();
   await expect(square(page, 'e4')).toHaveAccessibleName('e4, pawn, White');

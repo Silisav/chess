@@ -2,6 +2,7 @@ const BULB = 'M10 20c0-3-4-5-4-10a8 8 0 0 1 16 0c0 5-4 7-4 10ZM11 24h6';
 
 const PATHS = {
   undo: 'M9 7 4 12l5 5M4 12h10a6 6 0 0 1 0 12h-2',
+  redo: 'M19 7l5 5-5 5M24 12H14a6 6 0 0 0 0 12h2',
   newGame: 'M14 5v18M5 14h18',
   install: 'M14 4v13M8 12l6 6 6-6M5 23h18',
   share: 'M14 17V4M9 8l5-5 5 5M9 12H6v12h16V12h-3',

@@ -34,6 +34,14 @@ test('answers each move, and takes back its reply together with yours', async ({
   await expect(square(page, 'e2')).toHaveAccessibleName('e2, pawn, White');
   await expect(button(page, 'Undo')).toBeDisabled();
 
+  // Your move and its reply come back together too, without a new reply.
+  await button(page, 'Redo').click();
+  expect(await moveCount(page)).toBe(2);
+  await expect(button(page, 'Redo')).toBeDisabled();
+  await expect(turn(page, 'white')).toContainText('White to move');
+  await expectBoardInSync(page);
+  await button(page, 'Undo').click();
+
   // Taking a move back while it thinks cancels the thinking.
   await playMoves(page, 'd2d4', tapMove);
   await button(page, 'Undo').click();

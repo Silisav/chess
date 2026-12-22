@@ -30,7 +30,7 @@ const languages = [
  * Everything is on screen, nothing overlaps, and the buttons can be tapped and read.
  * `middle` is what stands between the board and the buttons at the bottom, if there are any.
  */
-async function expectGoodFit(page: Page, middle = '.moves') {
+async function expectGoodFit(page: Page, middle = '.history') {
   const problems = await page.evaluate((middlePart) => {
     const found: string[] = [];
     const root = document.documentElement;
@@ -55,7 +55,7 @@ async function expectGoodFit(page: Page, middle = '.moves') {
       }
     }
     for (const item of document.querySelectorAll<HTMLElement>(
-      '.top-bar > *, .actions button, .next-step button, .moments button, .message, .player-name',
+      '.top-bar > *, .actions button, .history button, .next-step button, .moments button, .message, .player-name',
     )) {
       const text = item.textContent ?? '';
       const box = item.getBoundingClientRect();
@@ -248,7 +248,7 @@ for (const theme of ['playful', 'classic']) {
 
       // A game that is going on, with a question about a move.
       await page.locator('.home-continue').tap();
-      await expect(lower).toHaveCount(3);
+      await expect(lower).toHaveCount(2);
       await expectGoodFit(page);
       await tapMove(page, 'h5', 'f7');
       await expect(page.locator('.next-step button')).toHaveCount(2);
@@ -257,9 +257,9 @@ for (const theme of ['playful', 'classic']) {
 
       // A finished game and its review.
       await page.locator('.saved-games button').first().tap();
-      await expect(lower).toHaveCount(3);
+      await expect(lower).toHaveCount(2);
       await expectGoodFit(page);
-      await lower.nth(1).tap();
+      await lower.first().tap();
       await expect(page.locator('.moments button')).toHaveCount(3, { timeout: 30_000 });
       await expectGoodFit(page, '.review-panel');
       await page.locator('.moments button').last().tap();

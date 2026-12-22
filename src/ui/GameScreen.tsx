@@ -104,6 +104,10 @@ export function GameScreen(props: GameScreenProps) {
     do session.undo();
     while (session.getState().turn === computer);
   }
+  function redo() {
+    do session.redo();
+    while (session.canRedo && session.getState().turn === computer);
+  }
 
   const last = state.moves.at(-1);
   const warningText = coach.warning && t(`warning.${coach.warning.danger.kind}`);
@@ -155,13 +159,29 @@ export function GameScreen(props: GameScreenProps) {
           </button>
         </div>
       ) : (
-        <MoveList moves={state.moves} />
+        <div className="history">
+          <MoveList moves={state.moves} />
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={t('action.undo')}
+            disabled={!canUndo}
+            onClick={undo}
+          >
+            <Icon name="undo" />
+          </button>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={t('action.redo')}
+            disabled={!session.canRedo}
+            onClick={redo}
+          >
+            <Icon name="redo" />
+          </button>
+        </div>
       )}
       <div className="actions">
-        <button type="button" disabled={!canUndo} onClick={undo}>
-          <Icon name="undo" />
-          {t('action.undo')}
-        </button>
         {hintsOn && (
           <button
             type="button"

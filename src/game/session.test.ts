@@ -184,6 +184,34 @@ describe('undo', () => {
   it('does nothing at the start', () => {
     expect(new GameSession().undo()).toBe(false);
   });
+
+  it('can be reversed, move by move, up to the end of the game', () => {
+    const session = play(new GameSession(), 'f2f3 e7e5 g2g4 d8h4');
+    const [state, pgn] = [session.getState(), session.toPgn()];
+    while (session.undo());
+    expect(session.getState().moves).toEqual([]);
+    for (let move = 1; move <= 4; move++) {
+      expect(session.canRedo).toBe(true);
+      expect(session.redo()).toBe(true);
+      expect(session.getState().moves).toHaveLength(move);
+    }
+    expect(session.getState()).toEqual(state);
+    expect(session.toPgn()).toBe(pgn);
+    expect(session.canRedo).toBe(false);
+    expect(session.redo()).toBe(false);
+  });
+
+  it('can be reversed for a promotion, but not after a different move', () => {
+    const session = new GameSession('3r3k/4P3/8/8/8/8/8/4K3 w - - 0 1');
+    play(session, 'e7d8=rook').undo();
+    session.redo();
+    expect(session.getState().pieces.get('d8')?.role).toBe('rook');
+    session.undo();
+    expect(session.move('e1', 'e8')).toBe(false);
+    expect(session.canRedo).toBe(true);
+    session.move('e1', 'e2');
+    expect(session.canRedo).toBe(false);
+  });
 });
 
 describe('saving', () => {

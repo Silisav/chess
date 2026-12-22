@@ -129,10 +129,10 @@ test('keeps the buttons of a game in their places', async ({ page }) => {
   await saveComputerGame(page, '1. e4 e5 2. Qh5 Nc6 3. Bc4 a6');
   await button(page, 'Continue Anna – Pio').click();
   const actions = page.locator('.actions button');
-  await expect(actions).toHaveText(['Undo', 'Hint', 'New game']);
+  await expect(actions).toHaveText(['Hint', 'New game']);
   await playMoves(page, 'h5f7', tapMove);
   await button(page, 'Close').click();
-  await expect(actions).toHaveText(['Undo', 'Review', 'New game']);
+  await expect(actions).toHaveText(['Review', 'New game']);
 });
 
 test('asks before a new game leaves another one unfinished', async ({ page }) => {

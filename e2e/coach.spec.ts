@@ -72,9 +72,10 @@ test('asks before a move that allows mate', async ({ page }) => {
   await openPosition(page, '1. f3 e5');
   await tapMove(page, 'g2', 'g4');
   await expect(page.getByText('Sure? It allows mate!').first()).toBeVisible();
-  // Undo is a natural thing to press as well. It goes back to before this turn.
-  await button(page, 'Undo').click();
-  await expect(square(page, 'f2')).toHaveAccessibleName('f2, pawn, White');
+  // Only this move is in question, so earlier ones cannot be taken back now.
+  await expect(button(page, 'Undo')).toBeHidden();
+  await button(page, 'Change my move').click();
+  await expect(square(page, 'f3')).toHaveAccessibleName('f3, pawn, White');
   await expect(square(page, 'g2')).toHaveAccessibleName('g2, pawn, White');
   await expectBoardInSync(page);
 });
