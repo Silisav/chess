@@ -17,7 +17,7 @@ export function Notices({ beforeFirstPlayer = false }: { beforeFirstPlayer?: boo
       {updateReady && (
         <div className="notice" role="status">
           <span>{t('update.available')}</span>
-          <button type="button" className="button-primary" onClick={() => void applyUpdate()}>
+          <button type="button" className="button-primary" onClick={() => applyUpdate()}>
             {t('update.apply')}
           </button>
         </div>

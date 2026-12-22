@@ -37,14 +37,14 @@ function PlayerSection({ profile }: { profile: Profile }) {
         value={name}
         onChange={(value) => {
           setName(value);
-          if (value.trim()) void updateProfile(profile.id, { name: value.trim() });
+          if (value.trim()) updateProfile(profile.id, { name: value.trim() });
         }}
         // A player always has a name, so an empty one is not saved.
         onBlur={() => setName(name.trim() || profile.name)}
       />
       <AvatarChoice
         value={profile.avatar}
-        onChange={(avatar) => void updateProfile(profile.id, { avatar })}
+        onChange={(avatar) => updateProfile(profile.id, { avatar })}
       />
       <LanguageChoice />
       <button
@@ -62,7 +62,7 @@ function PlayerSection({ profile }: { profile: Profile }) {
           onNo={() => setDeleting(false)}
           onYes={() => {
             replaceWith({});
-            void deleteProfile(profile.id);
+            deleteProfile(profile.id);
           }}
         >
           {t('profile.deleteWarning')}

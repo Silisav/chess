@@ -18,6 +18,7 @@ import { RatingChart } from './RatingChart';
 import { Screen } from './Screen';
 import { ThemePicture } from './ThemePicture';
 import { TopBar } from './TopBar';
+import { Waiting } from './Waiting';
 import './progress.css';
 
 /** How a player is doing: what matters to a child first, the rest for whoever wants it. */
@@ -25,7 +26,9 @@ export function ProgressScreen({ profile }: { profile: Profile }) {
   const { locale, t } = useI18n();
   const games = useGames(profile.id);
   const attempts = useAttempts(profile.id);
-  if (!games || !attempts) return null;
+  if (!games || !attempts) {
+    return <Waiting profile={profile} onBack={() => goBack({ profileId: profile.id })} />;
+  }
 
   const results = countResults(games);
   const themes = themeProgress(attempts);

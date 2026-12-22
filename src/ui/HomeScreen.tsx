@@ -28,6 +28,7 @@ import { Screen } from './Screen';
 import { ThemePicture } from './ThemePicture';
 import { TopBar } from './TopBar';
 import { UnfinishedDialog } from './UnfinishedDialog';
+import { Waiting } from './Waiting';
 
 /** Older games are still stored, but a longer list would only be in the way. */
 const GAMES_SHOWN = 20;
@@ -58,7 +59,9 @@ export function HomeScreen({ profile, profiles }: { profile: Profile; profiles: 
   const close = () => setStarting(undefined);
   const resultText = useResultText();
   // Buttons that appear a moment later would push the others away from under a finger.
-  if (!games || !attempts || !matches) return null;
+  if (!games || !attempts || !matches) {
+    return <Waiting profile={profile} onBack={() => goBack({})} />;
+  }
   const streak = countStreak(games, attempts);
 
   const openGame = (gameId: string) => goTo({ profileId: profile.id, gameId });
@@ -212,7 +215,7 @@ export function HomeScreen({ profile, profiles }: { profile: Profile; profiles: 
           title={t('home.deleteQuestion')}
           onNo={() => setDeleting(undefined)}
           onYes={() => {
-            void deleteGame(deleting.id);
+            deleteGame(deleting.id);
             setDeleting(undefined);
           }}
         >

@@ -44,7 +44,13 @@ The language can be changed at any time, and applies to the whole device.
 - Every move is saved on the device at once. Nothing leaves it unless a parent sets up a family.
 - Saved data belongs to the web address, so the address must not change.
 - On iPhone and iPad, the installed app and Safari keep separate data. Install before adding players.
-- A new version waits until someone accepts it on a screen outside a game.
+- A new version never interrupts a game. It takes over when the app is opened, left, or when someone
+  accepts it, and every open tab follows once it is not in a game.
+- The offline copy (`src/pwa/worker/`) only accepts files that belong to its own version. If files
+  are missing anyway, the next version, or a small script in the page itself (`src/pwa/repair.js`),
+  stores everything again. Players and games are kept elsewhere and are not touched.
+- What is changed shows at once. When saving takes long, usually because another open copy of the app
+  is holding it up, the app says so.
 - Never change a database version in `src/store/database.ts` that has shipped. Add a new one.
 
 ## Families and syncing
@@ -192,7 +198,7 @@ Versions as of December 2026. `package-lock.json` has the exact ones.
 | Stockfish.js, in `public/engine/`           | 19.0.2                  | GPL-3.0           | Opponents (shipped)      |
 | dexie                                       | 4.4.7                   | Apache-2.0        | Device storage (shipped) |
 | dexie-react-hooks                           | 4.4.0                   | Apache-2.0        | Device storage (shipped) |
-| workbox-window                              | 7.4.1                   | MIT               | Offline use (shipped)    |
+| workbox-precaching, workbox-routing         | 7.4.1                   | MIT               | Offline use (shipped)    |
 | vite-plugin-pwa                             | 2.0.0                   | MIT               | Offline use, install     |
 | fake-indexeddb                              | 6.2.9                   | Apache-2.0        | Unit tests of storage    |
 | typescript                                  | 7.1.2                   | Apache-2.0        | Type checking            |

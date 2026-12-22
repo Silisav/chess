@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect } from 'react';
+import { setPlaying } from '../pwa';
 import { type Profile, useProfiles } from '../store';
 import { GameLoader } from './GameLoader';
 import { HomeScreen } from './HomeScreen';
@@ -34,6 +35,9 @@ export function App() {
     const only = profiles.length === 1 ? profiles[0] : undefined;
     if (!place) replaceWith(only ? { profileId: only.id } : {});
   }, [profiles, place]);
+
+  const playing = Boolean(place?.gameId || (place?.puzzles && place.puzzles !== 'themes'));
+  useEffect(() => setPlaying(playing), [playing]);
 
   if (!profiles || !place) return <Opening />;
   if (!profile) return <WhoScreen profiles={profiles} />;

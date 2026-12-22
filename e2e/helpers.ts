@@ -8,6 +8,13 @@ import { Chess } from 'chess.js';
  */
 export async function openApp(page: Page, settings: Record<string, string> = {}, url = '/') {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Sounds are made, but never reach the speakers of whoever runs the tests.
+  await page.addInitScript(() => {
+    const connect = AudioNode.prototype.connect as (to: AudioNode) => AudioNode;
+    AudioNode.prototype.connect = function (this: AudioNode, to: AudioNode) {
+      return to instanceof AudioDestinationNode ? to : connect.call(this, to);
+    } as typeof AudioNode.prototype.connect;
+  });
   await page.addInitScript(
     (saved) => {
       for (const [name, value] of Object.entries(saved)) {

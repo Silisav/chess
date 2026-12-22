@@ -13,6 +13,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { FamilyCode } from './FamilyCode';
 import { JoinFamilyDialog } from './JoinFamilyDialog';
 import { problemKey } from './problemKey';
+import { WaitingText } from './Waiting';
 
 /** What a parent can do with the family, each after a question. */
 const ACTIONS = {
@@ -57,7 +58,7 @@ export function FamilySection({ profileId }: { profileId?: string | undefined })
     setBusy(false);
   }
 
-  if (link === undefined) return null;
+  if (link === undefined) return <WaitingText />;
   const member = link && !link.removed;
   return (
     <section className="family" aria-label={t('family.title')}>

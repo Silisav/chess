@@ -24,7 +24,7 @@ export const currentPreferences = () =>
 function follow<Name extends keyof Preferences>(name: Name, profile: Profile) {
   const setting: Setting<Preferences[Name]> = SETTINGS[name];
   const value: Preferences[Name] = profile[name];
-  setting.follow(value, (changed) => void updateProfile(profile.id, { [name]: changed }));
+  setting.follow(value, (changed) => updateProfile(profile.id, { [name]: changed }));
 }
 
 /** Uses a player's own choices, and saves what they change with their profile. */

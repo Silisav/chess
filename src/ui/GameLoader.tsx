@@ -7,6 +7,7 @@ import { GameScreen } from './GameScreen';
 import { goBack, goTo, replaceWith } from './navigation';
 import { RemoteGameScreen } from './RemoteGameScreen';
 import { ReviewScreen } from './ReviewScreen';
+import { Waiting } from './Waiting';
 
 interface GameLoaderProps {
   id: string;
@@ -53,7 +54,10 @@ function RemoteGame({ match, review, profile, profiles }: GameLoaderProps & { ma
 /** Opens a game, wherever it is played. */
 export function GameLoader(props: GameLoaderProps) {
   const match = useMatch(props.id);
-  if (match === undefined) return null;
+  if (match === undefined) {
+    const { profile } = props;
+    return <Waiting profile={profile} onBack={() => goBack({ profileId: profile.id })} />;
+  }
   return match ? <RemoteGame {...props} match={match} /> : <LocalGame {...props} />;
 }
 
@@ -93,7 +97,7 @@ function LocalGame({ id, review, profile, profiles }: GameLoaderProps) {
     };
   }, [id, profileId, version]);
 
-  if (!loaded) return null;
+  if (!loaded) return <Waiting profile={profile} onBack={() => goBack(home)} />;
   const { game, session } = loaded;
   if (review && session.getState().status.kind !== 'playing') {
     return (

@@ -3,6 +3,7 @@ import { loadPuzzles, nextPuzzle, type Puzzle, type PuzzleSet } from '../puzzles
 import { listAttempts, type Profile } from '../store';
 import { goBack } from './navigation';
 import { PuzzleScreen } from './PuzzleScreen';
+import { Waiting } from './Waiting';
 
 interface PuzzleLoaderProps {
   set: PuzzleSet;
@@ -30,7 +31,11 @@ export function PuzzleLoader({ set, profile }: PuzzleLoaderProps) {
     };
   }, [set, id, round]);
 
-  if (!puzzle) return null;
+  if (!puzzle) {
+    return (
+      <Waiting profile={profile} onBack={() => goBack({ profileId: id, puzzles: 'themes' })} />
+    );
+  }
   return (
     <PuzzleScreen
       key={puzzle.id}

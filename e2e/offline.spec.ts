@@ -1,4 +1,5 @@
-import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { cp, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -40,7 +41,7 @@ async function serveCopy() {
     const { pathname } = new URL(request.url ?? '/', 'http://localhost');
     const file = pathname === '/' ? '/index.html' : pathname;
     try {
-      const body = await readFile(join(folder, file));
+      const body = old.get(file) ?? (await readFile(join(folder, file)));
       response.setHeader('content-type', TYPES[extname(file)] ?? 'text/plain');
       response.setHeader('cache-control', 'no-store');
       response.end(body);
@@ -50,22 +51,47 @@ async function serveCopy() {
   });
   await new Promise<void>((done) => server.listen(0, 'localhost', done));
   let running = true;
+  /** Files that are still of the old version in the middle of a release. */
+  const old = new Map<string, Buffer>();
+  const { port } = server.address() as AddressInfo;
   return {
-    url: `http://localhost:${(server.address() as AddressInfo).port}`,
+    url: `http://localhost:${port}`,
+    async switchOn() {
+      await new Promise<void>((done) => server.listen(port, 'localhost', done));
+      running = true;
+    },
     async switchOff() {
       if (!running) return;
       running = false;
       server.closeAllConnections();
       await new Promise((done) => server.close(done));
     },
-    /** Publishes a new version, marked so that a test can recognise it. */
-    async publishUpdate() {
+    /**
+     * Publishes a new version, marked so that a test can recognise it. When it is not finished,
+     * the server still sends the old page.
+     */
+    async publishUpdate({ finished = true } = {}) {
+      if (finished && old.size > 0) return old.clear();
       const page = join(folder, 'index.html');
       const html = await readFile(page, 'utf8');
-      await writeFile(page, html.replace('<html ', '<html data-version="2" '));
+      if (!finished) old.set('/index.html', Buffer.from(html));
+      const script = /assets\/index-[\w-]+\.js/.exec(html)?.[0] ?? '';
+      const newScript = script.replace('.js', '2.js');
+      await rename(join(folder, script), join(folder, newScript));
+      const changedHtml = html
+        .replace('<html ', '<html data-version="2" ')
+        .replace(script, newScript);
+      await writeFile(page, changedHtml);
       const worker = join(folder, 'sw.js');
       const code = await readFile(worker, 'utf8');
-      const changed = code.replace(/(url:"index\.html",revision:")\w+/, '$1version2');
+      const sha = createHash('sha256').update(changedHtml).digest('base64');
+      const changed = code
+        .replace(script, newScript)
+        .replace(/\{[^{}]*"index\.html"[^{}]*\}/, (entry) =>
+          entry
+            .replace(/("?revision"?:")\w+/, '$1version2')
+            .replace(/("?integrity"?:")[^"]+/, `$1sha256-${sha}`),
+        );
       if (changed === code) throw new Error('index.html was not found in sw.js');
       await writeFile(worker, changed);
     },
@@ -236,6 +262,89 @@ test('offers an update between games, never during one', async ({ page }) => {
   await expect(page.getByText('Update available')).toBeHidden();
   await button(page, 'Continue Anna – Guest').click();
   await expect(square(page, 'e5')).toHaveAccessibleName('e5, pawn, Black');
+});
+
+const version2 = (page: Page) => expect(page.locator('html')).toHaveAttribute('data-version', '2');
+
+/** Looks for a new version, as the browser does when the app is opened again. */
+const lookForUpdate = (page: Page) =>
+  page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    await registration?.update().catch(() => {});
+  });
+
+test('updates every open tab, but not one in a game', async ({ page, context }) => {
+  await openApp(page, {}, site.url);
+  await addPlayer(page, 'Anna');
+  await expectReadyOffline(page);
+  const other = await context.newPage();
+  await openApp(other, {}, site.url);
+  await startGame(other);
+  await playMoves(other, 'e2e4', tapMove);
+
+  await site.publishUpdate();
+  await lookForUpdate(page);
+  await button(page, 'Update').click();
+  await version2(page);
+  await playMoves(other, 'e7e5', tapMove);
+  await expect(other.locator('html')).not.toHaveAttribute('data-version', '2');
+  await button(other, 'Back').click();
+  await version2(other);
+});
+
+test('uses a waiting update the next time it is opened', async ({ page }) => {
+  await openApp(page, {}, site.url);
+  await addPlayer(page, 'Anna');
+  await expectReadyOffline(page);
+  await site.publishUpdate();
+  await lookForUpdate(page);
+  await expect(page.getByText('Update available')).toBeVisible();
+  await page.reload();
+  await version2(page);
+  await expect(page.getByRole('heading', { name: 'Anna' })).toBeVisible();
+});
+
+test('never stores files of two versions', async ({ page }) => {
+  await openApp(page, {}, site.url);
+  await addPlayer(page, 'Anna');
+  await expectReadyOffline(page);
+  await site.publishUpdate({ finished: false });
+  await lookForUpdate(page);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Anna' })).toBeVisible();
+  await expect(page.getByText('Update available')).toBeHidden();
+  await site.publishUpdate();
+  await lookForUpdate(page);
+  await button(page, 'Update').click();
+  await version2(page);
+});
+
+test('repairs itself when files are missing, and keeps the players', async ({ page }) => {
+  await openApp(page, {}, site.url);
+  await addPlayer(page, 'Anna');
+  await expectReadyOffline(page);
+  const lose = () =>
+    page.evaluate(async () => {
+      for (const name of await caches.keys()) {
+        const cache = await caches.open(name);
+        for (const request of await cache.keys()) {
+          if (request.url.includes('/assets/index-')) await cache.delete(request);
+        }
+      }
+    });
+  await lose();
+  await site.switchOff();
+  await page.reload();
+  await expect(page.getByText('It needs the internet to repair itself.')).toBeVisible();
+
+  await site.switchOn();
+  await page.evaluate(() => sessionStorage.clear());
+  await button(page, 'Open again').click();
+  await expect(page.getByRole('heading', { name: 'Anna' })).toBeVisible();
+  await expectReadyOffline(page);
+  await site.switchOff();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Anna' })).toBeVisible();
 });
 
 test('can be installed', async ({ page, request }) => {

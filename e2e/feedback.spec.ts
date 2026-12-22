@@ -188,3 +188,62 @@ test('says so when a new game cannot be saved, and can try again', async ({ page
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('main')).toHaveClass('game');
 });
+
+/** Another open copy of the app that is busy saving, until the returned function is called. */
+async function holdStorage(page: Page) {
+  const other = await page.context().newPage();
+  await other.goto(new URL('/icon.svg', page.url()).href);
+  await other.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const open = indexedDB.open('chess');
+        open.onsuccess = () => {
+          const database = open.result;
+          const all = database.transaction([...database.objectStoreNames], 'readwrite');
+          const store = all.objectStore('profiles');
+          const busy = () => {
+            if (!(window as unknown as { free?: boolean }).free) store.count().onsuccess = busy;
+          };
+          busy();
+          resolve();
+        };
+      }),
+  );
+  return () =>
+    other.evaluate(() => {
+      (window as unknown as { free?: boolean }).free = true;
+    });
+}
+
+test('shows changes at once, and says when saving takes long', async ({ page }) => {
+  await openApp(page);
+  await addPlayer(page, 'Anna');
+  await saveComputerGame(page, '1. e4 e5');
+  const goOn = page.locator('.home-continue');
+  await expect(goOn).toBeVisible();
+  const free = await holdStorage(page);
+
+  await openSettings(page, 'Player');
+  const fox = page.getByRole('button', { name: 'Fox' });
+  await fox.click();
+  await expect(fox).toHaveAttribute('aria-pressed', 'true', { timeout: 1000 });
+  await expect(page.getByText('Still saving…')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /^Delete/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Yes' }).click();
+  await expect(goOn).toBeHidden({ timeout: 1000 });
+
+  // A screen that needs something saved says so, instead of staying empty.
+  await page.getByRole('button', { name: 'Progress' }).click();
+  await expect(page.getByText('One moment…')).toBeVisible();
+  await free();
+  await expect(page.getByRole('heading', { name: 'Progress' })).toBeVisible();
+  await expect(page.getByText('Still saving…')).toBeHidden();
+  await button(page, 'Back').click();
+  await expect(goOn).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Anna' })).toBeVisible();
+  await expect(goOn).toBeHidden();
+  await openSettings(page, 'Player');
+  await expect(fox).toHaveAttribute('aria-pressed', 'true');
+});

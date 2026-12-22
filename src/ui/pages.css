@@ -741,3 +741,25 @@ h1:focus {
   justify-content: center;
   text-align: center;
 }
+
+.waiting {
+  margin: auto;
+  padding: 2rem 1rem;
+  text-align: center;
+}
+
+/* Below the bar at the top, and never in the way of a finger. */
+.saving-note {
+  position: fixed;
+  inset: 4.5rem 0.5rem auto;
+  width: fit-content;
+  max-width: min(36rem, calc(100vw - 1rem));
+  margin: 0 auto;
+  padding: 0.75rem 1rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: #a30d12;
+  color: #ffffff;
+  text-align: center;
+  pointer-events: none;
+}

@@ -1,7 +1,8 @@
-import { Component, type ReactNode, useEffect, useState } from 'react';
+import { Component, type ReactNode } from 'react';
 import { useI18n } from '../i18n';
 import { isStorageError } from '../store';
 import { replaceWith } from './navigation';
+import { useAfter, WaitingText } from './Waiting';
 
 /** Starts the app again from the first screen, because this one may be what does not work. */
 function restart() {
@@ -26,14 +27,9 @@ function ProblemScreen({ help }: { help: 'error.saved' | 'error.storage' }) {
 /** Opening what is saved takes a moment, and can fail without ever saying so. */
 const LONG_MS = 6000;
 
-/** Shows nothing at first, and says that something is wrong when it takes too long. */
+/** Asks to wait at first, and says that something is wrong when it takes too long. */
 export function Opening() {
-  const [long, setLong] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setLong(true), LONG_MS);
-    return () => clearTimeout(timer);
-  }, []);
-  return long ? <ProblemScreen help="error.storage" /> : null;
+  return useAfter(LONG_MS) ? <ProblemScreen help="error.storage" /> : <WaitingText />;
 }
 
 /** Catches what goes wrong anywhere below it, which would otherwise leave an empty page. */

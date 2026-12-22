@@ -14,7 +14,7 @@
     "preview": "wrangler dev --config e2e/wrangler.jsonc --local",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "typecheck": "tsc --noEmit && tsc --noEmit --project worker",
+    "typecheck": "tsc --noEmit && tsc --noEmit --project worker && tsc --noEmit --project src/pwa/worker",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "ladder": "node scripts/ladder.ts",
@@ -44,7 +44,8 @@
     "vite": "^8.4.5",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2",
-    "workbox-window": "^7.4.1",
+    "workbox-precaching": "^7.4.1",
+    "workbox-routing": "^7.4.1",
     "wrangler": "^4.176.2"
   }
 }

@@ -7,6 +7,7 @@ import { initTheme } from './settings';
 import { initSound } from './sound';
 import { App } from './ui/App';
 import { ProblemBoundary } from './ui/Problem';
+import { SavingNote } from './ui/SavingNote';
 import './ui/theme.css';
 import './ui/game.css';
 import './ui/pages.css';
@@ -24,6 +25,7 @@ createRoot(root).render(
   <StrictMode>
     <ProblemBoundary>
       <App />
+      <SavingNote />
     </ProblemBoundary>
   </StrictMode>,
 );

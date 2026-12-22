@@ -1,24 +1,21 @@
 import Dexie, { liveQuery } from 'dexie';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { database, type FamilyLink, type Profile } from './database';
-import { listGames } from './games';
+import type { GameSession } from '../game';
+import { database, type FamilyLink, type Profile, type PuzzleAttempt } from './database';
+import * as games from './games';
 import { isWaitingFor, listMatches } from './matches';
-import { listProfiles } from './profiles';
-import { listAttempts } from './puzzles';
+import { showWhile, usePending } from './pending';
+import * as profiles from './profiles';
+import * as puzzles from './puzzles';
+import { watched } from './saving';
 import { getFamily } from './sharing';
 
 export type { FamilyLink, Preferences, Profile, PuzzleAttempt, SavedGame } from './database';
-export { computerColor, countWins, createGame, deleteGame, getGame, saveGame } from './games';
+export { computerColor, countWins, getGame } from './games';
 export { isWaitingFor, openMatch, sideOf, toGame } from './matches';
-export {
-  combineProfiles,
-  createProfile,
-  deleteProfile,
-  listProfiles,
-  type ProfileDetails,
-  updateProfile,
-} from './profiles';
-export { createAttempt, listAttempts, saveAttempt } from './puzzles';
+export { combineProfiles, listProfiles, type ProfileDetails } from './profiles';
+export { createAttempt, listAttempts } from './puzzles';
+export { useSaving } from './saving';
 export {
   enterFamily,
   exitFamily,
@@ -28,8 +25,29 @@ export {
   updateFamily,
 } from './sharing';
 
+// These are for the screens. They keep an eye on saving, which another open copy can hold up.
+
+export const createProfile = (details: profiles.ProfileDetails) =>
+  watched(profiles.createProfile(details));
+
+export const createGame = (game: Parameters<typeof games.createGame>[0]) =>
+  watched(games.createGame(game));
+
+export const saveGame = (id: string, session: GameSession) => watched(games.saveGame(id, session));
+
+export const saveAttempt = (attempt: PuzzleAttempt) => watched(puzzles.saveAttempt(attempt));
+
+/** Shown at once, like the two below. The app says so if one of them could not be saved. */
+export const updateProfile = (id: string, details: Partial<profiles.ProfileDetails>) =>
+  showWhile({ kind: 'changed', id, details }, profiles.updateProfile(id, details));
+
+export const deleteProfile = (id: string) =>
+  showWhile({ kind: 'deleted', id }, profiles.deleteProfile(id));
+
+export const deleteGame = (id: string) => showWhile({ kind: 'deleted', id }, games.deleteGame(id));
+
 /** Every player on this device, oldest first. Undefined while loading. */
-export const useProfiles = () => useLiveQuery(() => listProfiles());
+export const useProfiles = () => usePending(useLiveQuery(() => profiles.listProfiles()));
 
 /** The family of this device, or null when it is not in one. Undefined while loading. */
 export const useFamilyLink = () => useLiveQuery(async () => (await getFamily()) ?? null);
@@ -49,10 +67,10 @@ export const useMatch = (id: string) =>
 export const useHouseholds = () => useLiveQuery(() => database.households.toArray());
 
 /** Players that someone on another device is waiting for. */
-export function useAwaited(profiles: readonly Profile[]): ReadonlySet<string> {
+export function useAwaited(players: readonly Profile[]): ReadonlySet<string> {
   const matches = useMatches() ?? [];
   return new Set(
-    profiles
+    players
       .filter(({ id }) => matches.some((match) => isWaitingFor(match, id)))
       .map(({ id }) => id),
   );
@@ -67,11 +85,11 @@ export const watchUnsent = (listener: (count: number) => void) =>
 
 /** One player's games, latest first. Undefined while loading. */
 export const useGames = (profileId: string) =>
-  useLiveQuery(() => listGames(profileId), [profileId]);
+  usePending(useLiveQuery(() => games.listGames(profileId), [profileId]));
 
 /** One player's attempts at puzzles, oldest first. Undefined while loading. */
 export const useAttempts = (profileId: string) =>
-  useLiveQuery(() => listAttempts(profileId), [profileId]);
+  useLiveQuery(() => puzzles.listAttempts(profileId), [profileId]);
 
 /** Whether something went wrong with what is saved, and not in the app itself. */
 export const isStorageError = (error: unknown) => error instanceof Dexie.DexieError;

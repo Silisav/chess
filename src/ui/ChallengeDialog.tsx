@@ -7,6 +7,7 @@ import { Avatar } from './Avatar';
 import { Choice } from './Choice';
 import { Dialog } from './Dialog';
 import { problemKey } from './problemKey';
+import { WaitingText } from './Waiting';
 
 interface ChallengeDialogProps {
   profile: Profile;
@@ -28,7 +29,13 @@ export function ChallengeDialog(props: ChallengeDialogProps) {
   const [color, setColor] = useState<Color>(previous?.color ?? 'white');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<MessageKey>();
-  if (link === undefined || !households) return null;
+  if (link === undefined || !households) {
+    return (
+      <Dialog title={t('match.choose')} onClose={onClose}>
+        <WaitingText />
+      </Dialog>
+    );
+  }
 
   const member = link && !link.removed;
   const people: (Person & { household: string | null })[] = [
