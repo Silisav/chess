@@ -1,38 +1,61 @@
 import { describe, expect, it } from 'vitest';
-import { LOCALES, messages, pickLocale, translate } from './index';
+import { GameSession } from '../game';
+import { describeMove, describeSquare, describeStatus } from './describe';
+import { deviceLocale, LOCALES, type Locale, messages, type Translate, translate } from './index';
+
+const placeholders = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
+const translator =
+  (locale: Locale): Translate =>
+  (key, values) =>
+    translate(locale, key, values);
 
 describe('translations', () => {
-  it('translates into each language', () => {
-    expect(translate('el', 'app.title')).toBe('Σκάκι');
-    expect(translate('it', 'app.title')).toBe('Scacchi');
-    expect(translate('en', 'app.title')).toBe('Chess');
-  });
-
-  it('has the same keys, all filled in, in every language', () => {
+  it('has the same keys and placeholders, all filled in, in every language', () => {
     expect(LOCALES.map(({ code }) => code).sort()).toEqual(Object.keys(messages).sort());
-    const expected = Object.keys(messages.el).sort();
     for (const [locale, table] of Object.entries(messages)) {
-      expect(Object.keys(table).sort(), locale).toEqual(expected);
+      expect(Object.keys(table), locale).toEqual(Object.keys(messages.el));
       for (const [key, text] of Object.entries(table)) {
         expect(text.trim(), `${locale}: ${key}`).not.toBe('');
+        expect(placeholders(text), `${locale}: ${key}`).toEqual(
+          placeholders(messages.el[key as keyof typeof messages.el]),
+        );
       }
     }
   });
 });
 
-describe('pickLocale', () => {
-  it('prefers the saved choice over the device language', () => {
-    expect(pickLocale('it', ['el-GR'])).toBe('it');
-    expect(pickLocale('en', ['el-GR'])).toBe('en');
-  });
-
+describe('deviceLocale', () => {
   it('uses the first Greek or Italian device language', () => {
-    expect(pickLocale(null, ['it-IT', 'el-GR'])).toBe('it');
-    expect(pickLocale(null, ['en-GB', 'it'])).toBe('it');
+    expect(deviceLocale(['it-IT', 'el-GR'])).toBe('it');
+    expect(deviceLocale(['en-GB', 'it'])).toBe('it');
   });
 
-  it('falls back to Greek, including on English devices and bad saved values', () => {
-    expect(pickLocale(null, ['en-US'])).toBe('el');
-    expect(pickLocale('xx', [])).toBe('el');
+  it('falls back to Greek, including on English devices', () => {
+    expect(deviceLocale(['en-US'])).toBe('el');
+    expect(deviceLocale([])).toBe('el');
+  });
+});
+
+describe('descriptions', () => {
+  const session = new GameSession('3r3k/4P3/8/8/8/8/8/4K2R w K - 0 1');
+  const start = session.getState();
+
+  it('describes squares', () => {
+    const rook = start.pieces.get('d8');
+    expect(describeSquare(translator('it'), 'd8', rook, true)).toBe(
+      'd8, torre, Nero, può andare qui',
+    );
+    expect(describeSquare(translator('el'), 'e4', undefined, false)).toBe('e4, κενό');
+  });
+
+  it('describes moves and the state of play', () => {
+    session.move('e7', 'd8', 'queen');
+    const state = session.getState();
+    const [move] = state.moves;
+    if (!move) throw new Error('No move was recorded');
+    expect(describeMove(translator('it'), move)).toBe(
+      'Bianco: pedone, e7 – d8, cattura: torre, diventa: donna',
+    );
+    expect(describeStatus(translator('el'), state)).toBe('Σαχ! Παίζουν τα μαύρα.');
   });
 });

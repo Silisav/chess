@@ -1,0 +1,187 @@
+import { Chessground } from '@lichess-org/chessground';
+import type { Api } from '@lichess-org/chessground/api';
+import type { Config } from '@lichess-org/chessground/config';
+import type { Key } from '@lichess-org/chessground/types';
+import { type KeyboardEvent, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import type { Color, GameState, Square } from '../game';
+import { useI18n } from '../i18n';
+import { describeSquare } from '../i18n/describe';
+import '@lichess-org/chessground/assets/chessground.base.css';
+import './pieces/pieces.css';
+import './board.css';
+
+const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
+const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'] as const;
+
+/** Every square in reading order, as white sees the board. */
+const SQUARES: readonly Square[] = RANKS.flatMap((rank) =>
+  FILES.map((file): Square => `${file}${rank}`),
+);
+
+const ARROWS: Record<string, readonly [column: number, row: number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
+function boardConfig(state: GameState, orientation: Color): Config {
+  const last = state.moves.at(-1);
+  return {
+    fen: state.fen,
+    orientation,
+    turnColor: state.turn,
+    check: state.check ? state.turn : false,
+    lastMove: last ? [last.from, last.to] : [],
+    animation: { enabled: !matchMedia('(prefers-reduced-motion: reduce)').matches },
+    movable: {
+      color: state.turn,
+      dests: new Map([...state.destinations].map(([from, to]) => [from, [...to]])),
+    },
+  };
+}
+
+interface BoardProps {
+  state: GameState;
+  orientation: Color;
+  /** Draw the top player's pieces upside down, for two people facing each other. */
+  facing: boolean;
+  /** Change this to put the pieces back when a move was started but not played. */
+  revision: number;
+  onMove: (from: Square, to: Square) => void;
+}
+
+/**
+ * The board library draws the pieces and handles touch and mouse. It has no keyboard or
+ * screen-reader support, so a layer of 64 invisible buttons lies on top. The buttons let
+ * taps and clicks through and drive the same selection, so both ways of playing agree.
+ */
+export function Board({ state, orientation, facing, revision, onMove }: BoardProps) {
+  const { t } = useI18n();
+  const boardRef = useRef<HTMLDivElement>(null);
+  const buttonsRef = useRef<HTMLFieldSetElement>(null);
+  const apiRef = useRef<Api>(null);
+  const onMoveRef = useRef(onMove);
+  const [selected, setSelected] = useState<Square>();
+  const [focusSquare, setFocusSquare] = useState<Square>('e2');
+
+  useLayoutEffect(() => {
+    onMoveRef.current = onMove;
+  }, [onMove]);
+
+  const readSelection = useCallback(() => {
+    setSelected(apiRef.current?.state.selected as Square | undefined);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!boardRef.current) return;
+    const api = Chessground(boardRef.current, {
+      ranksPosition: 'left',
+      blockTouchScroll: true,
+      disableContextMenu: true,
+      movable: {
+        free: false,
+        showDests: true,
+        events: { after: (from, to) => onMoveRef.current(from as Square, to as Square) },
+      },
+      premovable: { enabled: false },
+      drawable: { enabled: false },
+      // This fires before the library updates its selection, so read it just after.
+      events: { select: () => queueMicrotask(readSelection) },
+    });
+    apiRef.current = api;
+    return () => {
+      api.destroy();
+      apiRef.current = null;
+    };
+  }, [readSelection]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new revision must redraw the same state
+  useLayoutEffect(() => {
+    apiRef.current?.selectSquare(null);
+    apiRef.current?.set(boardConfig(state, orientation));
+    readSelection();
+  }, [state, orientation, revision, readSelection]);
+
+  // Turning the board reorders the buttons, which can drop keyboard focus.
+  const focusedRef = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only needed when the board turns
+  useLayoutEffect(() => {
+    if (focusedRef.current) focusButton(focusSquare);
+  }, [orientation]);
+
+  function focusButton(square: Square) {
+    buttonsRef.current?.querySelector<HTMLElement>(`[data-square="${square}"]`)?.focus();
+  }
+
+  function activate(square: Square) {
+    const api = apiRef.current;
+    if (!api) return;
+    api.selectSquare(square === selected ? null : (square as Key));
+    readSelection();
+  }
+
+  const squares = orientation === 'white' ? SQUARES : SQUARES.toReversed();
+
+  function onKeyDown(event: KeyboardEvent) {
+    if (event.key === 'Escape' && selected) {
+      apiRef.current?.selectSquare(null);
+      readSelection();
+      return;
+    }
+    const arrow = ARROWS[event.key];
+    if (!arrow) return;
+    event.preventDefault();
+    const index = squares.indexOf(focusSquare);
+    const column = (index % 8) + arrow[0];
+    const row = Math.floor(index / 8) + arrow[1];
+    const next = squares[row * 8 + column];
+    if (column < 0 || column > 7 || !next) return;
+    setFocusSquare(next);
+    focusButton(next);
+  }
+
+  const destinations = selected ? state.destinations.get(selected) : undefined;
+
+  return (
+    <div
+      className={facing ? 'board board-facing' : 'board'}
+      data-testid="board"
+      data-orientation={orientation}
+      onPointerUp={() => setTimeout(readSelection)}
+    >
+      <div ref={boardRef} className="board-pieces" aria-hidden="true" />
+      <fieldset
+        ref={buttonsRef}
+        className="board-buttons"
+        aria-label={t('board.label')}
+        onKeyDown={onKeyDown}
+        onFocus={() => {
+          focusedRef.current = true;
+        }}
+        onBlur={(event) => {
+          // Focus is lost to nothing when the board turns; only count real departures.
+          if (event.relatedTarget) focusedRef.current = false;
+        }}
+      >
+        {squares.map((square) => (
+          <button
+            key={square}
+            type="button"
+            data-square={square}
+            tabIndex={square === focusSquare ? 0 : -1}
+            aria-pressed={square === selected}
+            aria-label={describeSquare(
+              t,
+              square,
+              state.pieces.get(square),
+              destinations?.includes(square) ?? false,
+            )}
+            onFocus={() => setFocusSquare(square)}
+            onClick={() => activate(square)}
+          />
+        ))}
+      </fieldset>
+    </div>
+  );
+}

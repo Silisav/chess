@@ -1,0 +1,80 @@
+/* Each theme supplies the same twelve pieces. See LICENCES.md for where they come from. */
+
+:root[data-theme="playful"] {
+  --white-king: url("./playful/wK.svg");
+  --white-queen: url("./playful/wQ.svg");
+  --white-rook: url("./playful/wR.svg");
+  --white-bishop: url("./playful/wB.svg");
+  --white-knight: url("./playful/wN.svg");
+  --white-pawn: url("./playful/wP.svg");
+  --black-king: url("./playful/bK.svg");
+  --black-queen: url("./playful/bQ.svg");
+  --black-rook: url("./playful/bR.svg");
+  --black-bishop: url("./playful/bB.svg");
+  --black-knight: url("./playful/bN.svg");
+  --black-pawn: url("./playful/bP.svg");
+}
+
+:root[data-theme="classic"] {
+  --white-king: url("./classic/wK.svg");
+  --white-queen: url("./classic/wQ.svg");
+  --white-rook: url("./classic/wR.svg");
+  --white-bishop: url("./classic/wB.svg");
+  --white-knight: url("./classic/wN.svg");
+  --white-pawn: url("./classic/wP.svg");
+  --black-king: url("./classic/bK.svg");
+  --black-queen: url("./classic/bQ.svg");
+  --black-rook: url("./classic/bR.svg");
+  --black-bishop: url("./classic/bB.svg");
+  --black-knight: url("./classic/bN.svg");
+  --black-pawn: url("./classic/bP.svg");
+}
+
+/* `.piece-icon` is used in the interface, `piece` is what the board library draws. */
+:is(.piece-icon, piece).white.king {
+  --piece: var(--white-king);
+}
+
+:is(.piece-icon, piece).white.queen {
+  --piece: var(--white-queen);
+}
+
+:is(.piece-icon, piece).white.rook {
+  --piece: var(--white-rook);
+}
+
+:is(.piece-icon, piece).white.bishop {
+  --piece: var(--white-bishop);
+}
+
+:is(.piece-icon, piece).white.knight {
+  --piece: var(--white-knight);
+}
+
+:is(.piece-icon, piece).white.pawn {
+  --piece: var(--white-pawn);
+}
+
+:is(.piece-icon, piece).black.king {
+  --piece: var(--black-king);
+}
+
+:is(.piece-icon, piece).black.queen {
+  --piece: var(--black-queen);
+}
+
+:is(.piece-icon, piece).black.rook {
+  --piece: var(--black-rook);
+}
+
+:is(.piece-icon, piece).black.bishop {
+  --piece: var(--black-bishop);
+}
+
+:is(.piece-icon, piece).black.knight {
+  --piece: var(--black-knight);
+}
+
+:is(.piece-icon, piece).black.pawn {
+  --piece: var(--black-pawn);
+}
