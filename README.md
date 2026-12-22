@@ -20,9 +20,13 @@ Needs Node 24 or later.
 
 ## Languages
 
-Greek (`src/i18n/el.json`) is the default. English (`src/i18n/en.json`) is kept alongside it.
+Greek (`src/i18n/el.json`) and Italian (`src/i18n/it.json`) are the two main languages.
+English (`src/i18n/en.json`) is a third option.
 Text shown to users belongs in these files, never in components.
-A key missing from either file fails the checks.
+A key missing from any file fails the checks.
+
+A new visitor gets Greek or Italian to match the device, and Greek otherwise.
+The language buttons switch at any time, and the choice is remembered on the device.
 
 ## Deployment
 

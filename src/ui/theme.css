@@ -59,6 +59,39 @@ body {
   font-weight: 700;
 }
 
+.language-switcher {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.language-switcher button {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 0.875rem;
+  border: 2px solid var(--color-accent);
+  border-radius: 0.75rem;
+  background: transparent;
+  color: var(--color-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Filled and bold, so the chosen language does not rely on colour alone. */
+.language-switcher button[aria-pressed="true"] {
+  background: var(--color-accent);
+  color: var(--color-background);
+  font-weight: 700;
+}
+
+.language-switcher button:focus-visible {
+  outline: 3px solid var(--color-text);
+  outline-offset: 2px;
+}
+
 @media (orientation: landscape) {
   .placeholder {
     flex-direction: row;

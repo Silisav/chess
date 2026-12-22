@@ -1,5 +1,6 @@
 {
   "app.title": "Chess",
   "app.tagline": "Chess for the whole family",
-  "app.comingSoon": "Coming soon!"
+  "app.comingSoon": "Coming soon!",
+  "language.label": "Language"
 }
