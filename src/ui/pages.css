@@ -219,6 +219,13 @@
   border: 0;
 }
 
+/* Four would cut off the longest name on a phone, above all when chosen and bold. */
+@media (max-width: 440px) {
+  .opponents {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 .opponents button {
   display: flex;
   position: relative;

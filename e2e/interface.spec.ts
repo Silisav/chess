@@ -104,7 +104,11 @@ test('fits the player and home screens in every language', async ({ page }) => {
     await page.keyboard.press('Escape');
     await expectPageFits(page);
     await page.locator('.page > .button-large').nth(1).tap();
-    await expectPageFits(page);
+    // The chosen opponent is bold with a thicker border, so each needs its own check.
+    for (const opponent of await page.locator('.opponents button').all()) {
+      await opponent.tap();
+      await expectPageFits(page);
+    }
     await page.keyboard.press('Escape');
   }
 });
