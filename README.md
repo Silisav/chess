@@ -5,7 +5,7 @@ It is made for a young child who is learning, with a calm Classic look for every
 
 **Live:** <https://skaki.silisav.workers.dev>
 
-**Status:** phase 0 (project setup). The site is a placeholder page.
+**Status:** phase 1. Two people can play a full game on one device, by touch, mouse or keyboard.
 
 ## Run it
 
@@ -55,6 +55,20 @@ Versions as of December 2026. `package-lock.json` has the exact ones.
 | @biomejs/biome                              | 2.6.11                  | MIT OR Apache-2.0 | Lint and formatting      |
 | wrangler                                    | 4.176.2                 | MIT OR Apache-2.0 | Deployment               |
 | @types/node, @types/react, @types/react-dom | 24.19.5, 19.3.4, 19.3.0 | MIT               | Type definitions         |
+
+The build writes the full licence text of everything shipped to `/licences.txt`, linked from the
+settings screen. The piece sets are listed in
+[src/board/pieces/LICENCES.md](src/board/pieces/LICENCES.md).
+
+## Code layout
+
+| Folder          | What it does                                                                     |
+| --------------- | -------------------------------------------------------------------------------- |
+| `src/game/`     | The rules. Wraps `chess.js`; nothing else imports it                             |
+| `src/board/`    | The board and pieces. Wraps Chessground and adds keyboard and screen-reader play |
+| `src/i18n/`     | Languages, and moves and positions described in words                            |
+| `src/settings/` | Choices remembered on the device                                                 |
+| `src/ui/`       | Screens, dialogs and the two themes                                              |
 
 ## Licence
 

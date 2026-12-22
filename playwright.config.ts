@@ -2,12 +2,12 @@ import { defineConfig } from '@playwright/test';
 
 const PORT = 4173;
 
-// The four viewports every screen must work at.
+// The four viewports every screen must work at, each with touch and with a mouse.
 const viewports = [
-  { name: 'phone', width: 360, height: 640, hasTouch: true },
-  { name: 'tablet-portrait', width: 768, height: 1024, hasTouch: true },
-  { name: 'tablet-landscape', width: 1024, height: 768, hasTouch: true },
-  { name: 'desktop', width: 1440, height: 900, hasTouch: false },
+  { name: 'phone', width: 360, height: 640 },
+  { name: 'tablet-portrait', width: 768, height: 1024 },
+  { name: 'tablet-landscape', width: 1024, height: 768 },
+  { name: 'desktop', width: 1440, height: 900 },
 ];
 
 // WebKit is the closest stand-in for Safari on the family's main device, an iPad.
@@ -22,9 +22,9 @@ export default defineConfig({
   reporter: 'list',
   use: { baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure' },
   projects: browsers.flatMap((browserName) =>
-    viewports.map(({ name, width, height, hasTouch }) => ({
+    viewports.map(({ name, width, height }) => ({
       name: `${browserName}-${name}`,
-      use: { browserName, viewport: { width, height }, hasTouch },
+      use: { browserName, viewport: { width, height }, hasTouch: true },
     })),
   ),
   webServer: {
